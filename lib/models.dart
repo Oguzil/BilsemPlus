@@ -22,57 +22,62 @@ class BilsemTopic {
 }
 
 const List<BilsemTopic> kAllTopics = [
-  // GORSEL & UZAMSAL
-  BilsemTopic(id: 'rotation', title: 'Döndürme', subtitle: '90°, 180°, 270° yön bulma', group: MainGroup.visual, icon: Icons.rotate_right_rounded, color: Color(0xFF2563EB)),
-  BilsemTopic(id: 'reflection', title: 'Ayna Yansıması', subtitle: 'Yatay ve dikey simetri', group: MainGroup.visual, icon: Icons.flip_rounded, color: Color(0xFF0284C7)),
-  BilsemTopic(id: 'cubes', title: '3D Küp Sayma', subtitle: 'Gizli küpleri hesapla', group: MainGroup.visual, icon: Icons.view_in_ar_rounded, color: Color(0xFF0D9488)),
-  BilsemTopic(id: 'top_view', title: 'Üstten Bakış', subtitle: 'Küp yapısının üst görünümü', group: MainGroup.visual, icon: Icons.layers_rounded, color: Color(0xFF0369A1)),
-  BilsemTopic(id: 'paper_fold', title: 'Kağıt Katlama', subtitle: 'Katla, del ve açılmış halini bul', group: MainGroup.visual, icon: Icons.auto_stories_rounded, color: Color(0xFF1D4ED8)),
-  BilsemTopic(id: 'shadow', title: 'Gölge & Silüet', subtitle: 'Doğru gölgeyi eşleştir', group: MainGroup.visual, icon: Icons.contrast_rounded, color: Color(0xFF4F46E5)),
-
-  // MANTIK & MATRIS
-  BilsemTopic(id: 'matrix', title: 'Matris Tamamlama', subtitle: 'Eksik kareyi bul', group: MainGroup.logic, icon: Icons.grid_view_rounded, color: Color(0xFF7C3AED)),
-  BilsemTopic(id: 'pattern', title: 'Şekil Örüntüsü', subtitle: 'Sıradaki şekli tahmin et', group: MainGroup.logic, icon: Icons.linear_scale_rounded, color: Color(0xFF9333EA)),
-  BilsemTopic(id: 'pattern_fill', title: 'Desen Tamamlama', subtitle: 'Eksik deseni yerine koy', group: MainGroup.logic, icon: Icons.dashboard_customize_rounded, color: Color(0xFF6D28D9)),
-  BilsemTopic(id: 'odd_one', title: 'Farklı Olanı Bul', subtitle: 'Kuralı bozan şekil', group: MainGroup.logic, icon: Icons.rule_rounded, color: Color(0xFFC026D3)),
-  BilsemTopic(id: 'analogy', title: 'Şekil Analojisi', subtitle: 'İlişkiyi diğerine uygula', group: MainGroup.logic, icon: Icons.compare_arrows_rounded, color: Color(0xFFDB2777)),
-
-  // SAYISAL & PARCA-BUTUN
+  BilsemTopic(id: 'rotation', title: 'Döndürme', subtitle: '90°, 180°, 270° yön bulma', group: MainGroup.visual, icon: Icons.rotate_right_rounded, color: Color(0xFF7C3AED)),
+  BilsemTopic(id: 'reflection', title: 'Ayna Yansıması', subtitle: 'Yatay ve dikey simetri', group: MainGroup.visual, icon: Icons.flip_rounded, color: Color(0xFF9333EA)),
+  BilsemTopic(id: 'cubes', title: '3D Küp Sayma', subtitle: 'Gizli küpleri hesapla', group: MainGroup.visual, icon: Icons.view_in_ar_rounded, color: Color(0xFF6D28D9)),
+  BilsemTopic(id: 'top_view', title: 'Üstten Bakış', subtitle: 'Küp yapısının üst görünümü', group: MainGroup.visual, icon: Icons.layers_rounded, color: Color(0xFF5B21B6)),
+  BilsemTopic(id: 'paper_fold', title: 'Kağıt Katlama', subtitle: 'Katla, del ve açılmış halini bul', group: MainGroup.visual, icon: Icons.auto_stories_rounded, color: Color(0xFF8B5CF6)),
+  BilsemTopic(id: 'shadow', title: 'Gölge & Silüet', subtitle: 'Doğru gölgeyi eşleştir', group: MainGroup.visual, icon: Icons.contrast_rounded, color: Color(0xFFA855F7)),
+  BilsemTopic(id: 'matrix', title: 'Matris Tamamlama', subtitle: 'Eksik kareyi bul', group: MainGroup.logic, icon: Icons.grid_view_rounded, color: Color(0xFFC026D3)),
+  BilsemTopic(id: 'pattern', title: 'Şekil Örüntüsü', subtitle: 'Sıradaki şekli tahmin et', group: MainGroup.logic, icon: Icons.linear_scale_rounded, color: Color(0xFFD946EF)),
+  BilsemTopic(id: 'pattern_fill', title: 'Desen Tamamlama', subtitle: 'Eksik deseni yerine koy', group: MainGroup.logic, icon: Icons.dashboard_customize_rounded, color: Color(0xFF7E22CE)),
+  BilsemTopic(id: 'odd_one', title: 'Farklı Olanı Bul', subtitle: 'Kuralı bozan şekil', group: MainGroup.logic, icon: Icons.rule_rounded, color: Color(0xFFDB2777)),
+  BilsemTopic(id: 'analogy', title: 'Şekil Analojisi', subtitle: 'İlişkiyi diğerine uygula', group: MainGroup.logic, icon: Icons.compare_arrows_rounded, color: Color(0xFFE11D48)),
   BilsemTopic(id: 'number_series', title: 'Sayı Dizileri', subtitle: 'Artış kuralını çöz', group: MainGroup.numeric, icon: Icons.looks_one_rounded, color: Color(0xFFEA580C)),
   BilsemTopic(id: 'cipher', title: 'Şifreleme', subtitle: 'Sembol-sayı eşleştirme', group: MainGroup.numeric, icon: Icons.vpn_key_rounded, color: Color(0xFFD97706)),
   BilsemTopic(id: 'scale', title: 'Terazi & Denge', subtitle: 'Ağırlık mantığı kur', group: MainGroup.numeric, icon: Icons.balance_rounded, color: Color(0xFFCA8A04)),
-  BilsemTopic(id: 'part_whole', title: 'Parça - Bütün', subtitle: 'Eksik dilimleri tamamla', group: MainGroup.numeric, icon: Icons.pie_chart_rounded, color: Color(0xFFE11D48)),
-
-  // SOZEL, DIKKAT & HAFIZA
+  BilsemTopic(id: 'part_whole', title: 'Parça - Bütün', subtitle: 'Eksik dilimleri tamamla', group: MainGroup.numeric, icon: Icons.pie_chart_rounded, color: Color(0xFF9333EA)),
   BilsemTopic(id: 'memory', title: 'Görsel Hafıza', subtitle: '3 saniye bak ve hatırla', group: MainGroup.verbalMemory, icon: Icons.psychology_rounded, color: Color(0xFF16A34A)),
   BilsemTopic(id: 'attention', title: 'Dikkat & Odaklanma', subtitle: 'Aynısını hızla yakala', group: MainGroup.verbalMemory, icon: Icons.center_focus_strong_rounded, color: Color(0xFF059669)),
-  BilsemTopic(id: 'verbal', title: 'Sözel Mantık', subtitle: 'Kelime ilişkisi ve sıralama', group: MainGroup.verbalMemory, icon: Icons.menu_book_rounded, color: Color(0xFF0891B2)),
+  BilsemTopic(id: 'verbal', title: 'Sözel Mantık', subtitle: 'Kelime ilişkisi ve sıralama', group: MainGroup.verbalMemory, icon: Icons.menu_book_rounded, color: Color(0xFF6366F1)),
 ];
 
 String groupTitle(MainGroup g) {
   switch (g) {
-    case MainGroup.visual: return 'Görsel & Uzamsal';
-    case MainGroup.logic: return 'Mantık & Desen';
-    case MainGroup.numeric: return 'Sayısal & Parça-Bütün';
-    case MainGroup.verbalMemory: return 'Sözel, Dikkat & Hafıza';
+    case MainGroup.visual:
+      return 'Görsel & Uzamsal';
+    case MainGroup.logic:
+      return 'Mantık & Desen';
+    case MainGroup.numeric:
+      return 'Sayısal & Parça-Bütün';
+    case MainGroup.verbalMemory:
+      return 'Sözel, Dikkat & Hafıza';
   }
 }
 
 IconData groupIcon(MainGroup g) {
   switch (g) {
-    case MainGroup.visual: return Icons.visibility_rounded;
-    case MainGroup.logic: return Icons.extension_rounded;
-    case MainGroup.numeric: return Icons.calculate_rounded;
-    case MainGroup.verbalMemory: return Icons.lightbulb_rounded;
+    case MainGroup.visual:
+      return Icons.visibility_rounded;
+    case MainGroup.logic:
+      return Icons.extension_rounded;
+    case MainGroup.numeric:
+      return Icons.calculate_rounded;
+    case MainGroup.verbalMemory:
+      return Icons.lightbulb_rounded;
   }
 }
 
 Color groupColor(MainGroup g) {
   switch (g) {
-    case MainGroup.visual: return const Color(0xFF2563EB);
-    case MainGroup.logic: return const Color(0xFF7C3AED);
-    case MainGroup.numeric: return const Color(0xFFEA580C);
-    case MainGroup.verbalMemory: return const Color(0xFF16A34A);
+    case MainGroup.visual:
+      return const Color(0xFF7C3AED);
+    case MainGroup.logic:
+      return const Color(0xFFC026D3);
+    case MainGroup.numeric:
+      return const Color(0xFFEA580C);
+    case MainGroup.verbalMemory:
+      return const Color(0xFF6366F1);
   }
 }
 
@@ -107,7 +112,7 @@ class VisualSpec {
     this.rotationQuarter = 0,
     this.flipX = false,
     this.silhouette = false,
-    this.primaryColor = const Color(0xFF2563EB),
+    this.primaryColor = const Color(0xFF7C3AED),
     this.accentColor = const Color(0xFFEF4444),
     this.data = const [],
     this.text = '',
@@ -141,6 +146,7 @@ class QuizQuestion {
 }
 
 class ProgressManager extends ChangeNotifier {
+  String playerName = '';
   int xp = 0;
   int grade = 2;
   int totalSolved = 0;
@@ -157,6 +163,8 @@ class ProgressManager extends ChangeNotifier {
 
   int get level => (xp ~/ 100) + 1;
   int get xpInCurrentLevel => xp % 100;
+  bool get hasPlayerName => playerName.trim().isNotEmpty;
+  bool get isDailyMissionLocked => dailyMissionSolved >= 20;
 
   MainGroup get weakestGroup {
     MainGroup weakest = MainGroup.visual;
@@ -175,6 +183,7 @@ class ProgressManager extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    playerName = prefs.getString('playerName') ?? '';
     xp = prefs.getInt('xp') ?? 0;
     grade = prefs.getInt('grade') ?? 2;
     totalSolved = prefs.getInt('totalSolved') ?? 0;
@@ -208,6 +217,14 @@ class ProgressManager extends ChangeNotifier {
   String _todayKey() {
     final now = DateTime.now();
     return '${now.year}-${now.month}-${now.day}';
+  }
+
+  Future<void> setPlayerName(String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    playerName = clean;
+    await _save();
+    notifyListeners();
   }
 
   Future<void> setGrade(int newGrade) async {
@@ -258,7 +275,9 @@ class ProgressManager extends ChangeNotifier {
 
   Future<void> resetAll() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedName = playerName;
     await prefs.clear();
+    playerName = savedName;
     xp = 0;
     totalSolved = 0;
     totalCorrect = 0;
@@ -271,11 +290,13 @@ class ProgressManager extends ChangeNotifier {
     groupCorrect.clear();
     topicSolved.clear();
     mistakeTopicIds.clear();
+    await _save();
     notifyListeners();
   }
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('playerName', playerName);
     await prefs.setInt('xp', xp);
     await prefs.setInt('grade', grade);
     await prefs.setInt('totalSolved', totalSolved);
