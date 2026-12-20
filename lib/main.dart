@@ -57,7 +57,7 @@ class _MainShellState extends State<MainShell> {
         final pages = [
           HomeTab(progress: _progress, onOpenJourney: () => setState(() => _tab = 1)),
           JourneyTab(progress: _progress),
-          const ExamHubTab(),
+          ExamHubTab(progress: _progress),
           ParentTab(progress: _progress),
         ];
 
