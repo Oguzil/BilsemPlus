@@ -22,19 +22,29 @@ class BilsemTopic {
 }
 
 const List<BilsemTopic> kAllTopics = [
+  // GORSEL & UZAMSAL
   BilsemTopic(id: 'rotation', title: 'Döndürme', subtitle: '90°, 180°, 270° yön bulma', group: MainGroup.visual, icon: Icons.rotate_right_rounded, color: Color(0xFF2563EB)),
   BilsemTopic(id: 'reflection', title: 'Ayna Yansıması', subtitle: 'Yatay ve dikey simetri', group: MainGroup.visual, icon: Icons.flip_rounded, color: Color(0xFF0284C7)),
   BilsemTopic(id: 'cubes', title: '3D Küp Sayma', subtitle: 'Gizli küpleri hesapla', group: MainGroup.visual, icon: Icons.view_in_ar_rounded, color: Color(0xFF0D9488)),
+  BilsemTopic(id: 'top_view', title: 'Üstten Bakış', subtitle: 'Küp yapısının üst görünümü', group: MainGroup.visual, icon: Icons.layers_rounded, color: Color(0xFF0369A1)),
+  BilsemTopic(id: 'paper_fold', title: 'Kağıt Katlama', subtitle: 'Katla, del ve açılmış halini bul', group: MainGroup.visual, icon: Icons.auto_stories_rounded, color: Color(0xFF1D4ED8)),
   BilsemTopic(id: 'shadow', title: 'Gölge & Silüet', subtitle: 'Doğru gölgeyi eşleştir', group: MainGroup.visual, icon: Icons.contrast_rounded, color: Color(0xFF4F46E5)),
+
+  // MANTIK & MATRIS
   BilsemTopic(id: 'matrix', title: 'Matris Tamamlama', subtitle: 'Eksik kareyi bul', group: MainGroup.logic, icon: Icons.grid_view_rounded, color: Color(0xFF7C3AED)),
   BilsemTopic(id: 'pattern', title: 'Şekil Örüntüsü', subtitle: 'Sıradaki şekli tahmin et', group: MainGroup.logic, icon: Icons.linear_scale_rounded, color: Color(0xFF9333EA)),
+  BilsemTopic(id: 'pattern_fill', title: 'Desen Tamamlama', subtitle: 'Eksik deseni yerine koy', group: MainGroup.logic, icon: Icons.dashboard_customize_rounded, color: Color(0xFF6D28D9)),
   BilsemTopic(id: 'odd_one', title: 'Farklı Olanı Bul', subtitle: 'Kuralı bozan şekil', group: MainGroup.logic, icon: Icons.rule_rounded, color: Color(0xFFC026D3)),
   BilsemTopic(id: 'analogy', title: 'Şekil Analojisi', subtitle: 'İlişkiyi diğerine uygula', group: MainGroup.logic, icon: Icons.compare_arrows_rounded, color: Color(0xFFDB2777)),
+
+  // SAYISAL & PARCA-BUTUN
   BilsemTopic(id: 'number_series', title: 'Sayı Dizileri', subtitle: 'Artış kuralını çöz', group: MainGroup.numeric, icon: Icons.looks_one_rounded, color: Color(0xFFEA580C)),
   BilsemTopic(id: 'cipher', title: 'Şifreleme', subtitle: 'Sembol-sayı eşleştirme', group: MainGroup.numeric, icon: Icons.vpn_key_rounded, color: Color(0xFFD97706)),
   BilsemTopic(id: 'scale', title: 'Terazi & Denge', subtitle: 'Ağırlık mantığı kur', group: MainGroup.numeric, icon: Icons.balance_rounded, color: Color(0xFFCA8A04)),
-  BilsemTopic(id: 'part_whole', title: 'Parça - Bütün', subtitle: 'Eksik dilimi tamamla', group: MainGroup.numeric, icon: Icons.pie_chart_rounded, color: Color(0xFFE11D48)),
-  BilsemTopic(id: 'memory', title: 'Kısa Süreli Hafıza', subtitle: '3 saniye bak ve hatırla', group: MainGroup.verbalMemory, icon: Icons.psychology_rounded, color: Color(0xFF16A34A)),
+  BilsemTopic(id: 'part_whole', title: 'Parça - Bütün', subtitle: 'Eksik dilimleri tamamla', group: MainGroup.numeric, icon: Icons.pie_chart_rounded, color: Color(0xFFE11D48)),
+
+  // SOZEL, DIKKAT & HAFIZA
+  BilsemTopic(id: 'memory', title: 'Görsel Hafıza', subtitle: '3 saniye bak ve hatırla', group: MainGroup.verbalMemory, icon: Icons.psychology_rounded, color: Color(0xFF16A34A)),
   BilsemTopic(id: 'attention', title: 'Dikkat & Odaklanma', subtitle: 'Aynısını hızla yakala', group: MainGroup.verbalMemory, icon: Icons.center_focus_strong_rounded, color: Color(0xFF059669)),
   BilsemTopic(id: 'verbal', title: 'Sözel Mantık', subtitle: 'Kelime ilişkisi ve sıralama', group: MainGroup.verbalMemory, icon: Icons.menu_book_rounded, color: Color(0xFF0891B2)),
 ];
@@ -42,8 +52,8 @@ const List<BilsemTopic> kAllTopics = [
 String groupTitle(MainGroup g) {
   switch (g) {
     case MainGroup.visual: return 'Görsel & Uzamsal';
-    case MainGroup.logic: return 'Mantık & Matris';
-    case MainGroup.numeric: return 'Sayısal & Şifreleme';
+    case MainGroup.logic: return 'Mantık & Desen';
+    case MainGroup.numeric: return 'Sayısal & Parça-Bütün';
     case MainGroup.verbalMemory: return 'Sözel, Dikkat & Hafıza';
   }
 }
@@ -75,6 +85,9 @@ enum VisualType {
   textBadge,
   memoryGrid,
   analogyPair,
+  topViewGrid,
+  paperFold,
+  patternGrid,
 }
 
 class VisualSpec {
