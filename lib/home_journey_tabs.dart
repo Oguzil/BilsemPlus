@@ -46,7 +46,9 @@ class HomeTab extends StatelessWidget {
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                 underline: const SizedBox(),
                 items: [1, 2, 3, 4].map((g) => DropdownMenuItem(value: g, child: Text('$g. Sınıf'))).toList(),
-                onChanged: (v) { if (v != null) progress.setGrade(v); },
+                onChanged: (v) {
+                  if (v != null) progress.setGrade(v);
+                },
               ),
             ],
           ),
@@ -65,9 +67,17 @@ class HomeTab extends StatelessWidget {
           subtitle: missionDone ? 'Bugünkü görev tamamlandı!' : 'İlerleme: ${progress.dailyMissionSolved}/20',
           color: const Color(0xFF16A34A),
           icon: Icons.play_arrow_rounded,
-          onTap: () => Navigator.push(context, MaterialPageRoute(
-            builder: (_) => QuizScreen(title: 'Günlük Görev', progress: progress, questionCount: max(5, 20 - progress.dailyMissionSolved), isDailyMission: true),
-          )),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuizScreen(
+                title: 'Günlük Görev',
+                progress: progress,
+                questionCount: max(5, 20 - progress.dailyMissionSolved),
+                isDailyMission: true,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         GridView.count(
@@ -77,46 +87,59 @@ class HomeTab extends StatelessWidget {
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
           childAspectRatio: 1.05,
-          children: MainGroup.values.map((g) {
-            return InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => QuizScreen(title: groupTitle(g), progress: progress, questionCount: 10, filterGroup: g),
-              )),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE2E8F0))),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(groupIcon(g), color: groupColor(g), size: 28),
-                    const SizedBox(height: 6),
-                    Text(groupTitle(g).split(' ').first, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                  ],
-                ),
-              ),
-            );
-          }).toList()
-            ..addAll([
-              InkWell(
+          children: [
+            ...MainGroup.values.map((g) {
+              return InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: onOpenJourney,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => QuizScreen(title: groupTitle(g), progress: progress, questionCount: 10, filterGroup: g),
+                  ),
+                ),
                 child: Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFBFDBFE))),
-                  child: const Column(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.map_rounded, color: Color(0xFF2563EB), size: 28),
-                      SizedBox(height: 6),
-                      Text('Yolculuk', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF1D4ED8))),
+                      Icon(groupIcon(g), color: groupColor(g), size: 28),
+                      const SizedBox(height: 6),
+                      Text(groupTitle(g).split(' ').first, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                     ],
                   ),
                 ),
+              );
+            }),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: onOpenJourney,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.map_rounded, color: Color(0xFF2563EB), size: 28),
+                    SizedBox(height: 6),
+                    Text('Yolculuk', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF1D4ED8))),
+                  ],
+                ),
               ),
-              InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => Navigator.push(context, MaterialPageRoute(
+            ),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
                   builder: (_) => QuizScreen(
                     title: progress.mistakeTopicIds.isNotEmpty ? 'Yanlışlar Testi' : 'Güçlendirme',
                     progress: progress,
@@ -124,21 +147,29 @@ class HomeTab extends StatelessWidget {
                     filterGroup: progress.mistakeTopicIds.isEmpty ? weak : null,
                     isMistakeReview: progress.mistakeTopicIds.isNotEmpty,
                   ),
-                )),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFFECACA))),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.replay_rounded, color: Color(0xFFDC2626), size: 28),
-                      const SizedBox(height: 6),
-                      Text(progress.mistakeTopicIds.isNotEmpty ? 'Yanlışlar' : 'Odak', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFFB91C1C))),
-                    ],
-                  ),
                 ),
               ),
-            ]),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.replay_rounded, color: Color(0xFFDC2626), size: 28),
+                    const SizedBox(height: 6),
+                    Text(
+                      progress.mistakeTopicIds.isNotEmpty ? 'Yanlışlar' : 'Odak',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFFB91C1C)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -171,16 +202,19 @@ class JourneyTab extends StatelessWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
                 onTap: unlocked
-                    ? () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => QuizScreen(title: t.title, progress: progress, questionCount: 10, filterTopicId: t.id),
-                      ))
+                    ? () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => QuizScreen(title: t.title, progress: progress, questionCount: 10, filterTopicId: t.id),
+                          ),
+                        )
                     : null,
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: unlocked ? Colors.white : Colors.white.withOpacity(0.75),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: unlocked ? t.color : Colors.slate ?? const Color(0xFFCBD5E1), width: 2),
+                    border: Border.all(color: unlocked ? t.color : const Color(0xFFCBD5E1), width: 2),
                   ),
                   child: Row(
                     children: [
@@ -222,7 +256,11 @@ class _MiniMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
       child: Row(
         children: [
           Icon(icon, color: color, size: 26),
@@ -256,7 +294,11 @@ class _BannerCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
         child: Row(
           children: [
             Expanded(
