@@ -25,11 +25,66 @@ class VisualRenderer extends StatelessWidget {
           spec.text,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: size > 150 ? 22 : 18,
+            fontSize: size > 150 ? 20 : 17,
             fontWeight: FontWeight.w800,
             color: const Color(0xFF1E293B),
           ),
         ),
+      );
+    }
+
+    if (spec.type == VisualType.analogyPair) {
+      final shapeA = spec.data.isNotEmpty ? spec.data[0] : 0;
+      final rotA = spec.data.length > 1 ? spec.data[1] : 0;
+      final rotStep = spec.data.length > 2 ? spec.data[2] : 1;
+      final shapeB = spec.data.length > 3 ? spec.data[3] : 1;
+      final rotB = spec.data.length > 4 ? spec.data[4] : 0;
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VisualRenderer(
+            spec: VisualSpec(
+              type: VisualType.asymmetricShape,
+              shapeId: shapeA,
+              rotationQuarter: rotA,
+              primaryColor: const Color(0xFF2563EB),
+            ),
+            size: 74,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.arrow_forward_rounded, color: Color(0xFF4F46E5)),
+                Text('${rotStep * 90}°', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+          VisualRenderer(
+            spec: VisualSpec(
+              type: VisualType.asymmetricShape,
+              shapeId: shapeA,
+              rotationQuarter: (rotA + rotStep) % 4,
+              primaryColor: const Color(0xFFEA580C),
+            ),
+            size: 74,
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Text('|', style: TextStyle(fontSize: 24, color: Color(0xFF94A3B8))),
+          ),
+          VisualRenderer(
+            spec: VisualSpec(
+              type: VisualType.asymmetricShape,
+              shapeId: shapeB,
+              rotationQuarter: rotB,
+              primaryColor: const Color(0xFF2563EB),
+            ),
+            size: 74,
+          ),
+        ],
       );
     }
 
@@ -67,6 +122,7 @@ class _BilsemPainter extends CustomPainter {
         _drawMemoryGrid(canvas, size);
         break;
       case VisualType.textBadge:
+      case VisualType.analogyPair:
         break;
     }
   }
@@ -273,7 +329,6 @@ class _BilsemPainter extends CustomPainter {
   bool shouldRepaint(covariant _BilsemPainter oldDelegate) => true;
 }
 
-/// Soru uzerinde parmakla cizim yapmak icin katman
 class ScratchpadPainter extends CustomPainter {
   final List<List<Offset>> strokes;
   ScratchpadPainter(this.strokes);
