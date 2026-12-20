@@ -26,6 +26,7 @@ class _LessonAnimationScreenState extends State<LessonAnimationScreen>
     ('1. Sahne: Kuralı Tanı', 'Şeklin yönünü, simetrisini veya sayısını sakinçe incele.'),
     ('2. Sahne: Hareketi Takip Et', 'İşaretli nokta ve eksenler kurala göre adım adım ilerler.'),
     ('3. Sahne: İpucunu Yakala', 'Çeldirici şıkları eleyip kurala birebir uyanı seç.'),
+    ('4. Sahne: Sınav Simülasyonu', 'Doğru cevap vurgulanır; şimdi kendi sıranı testte dene!'),
   ];
 
   @override
@@ -78,22 +79,23 @@ class _LessonAnimationScreenState extends State<LessonAnimationScreen>
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(3, (i) {
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 3.1,
+            children: List.generate(4, (i) {
               final active = _scene == i;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i < 2 ? 8 : 0),
-                  child: _ThreeDButton(
-                    label: 'Sahne ${i + 1}',
-                    color: active ? const Color(0xFF7C3AED) : Colors.white,
-                    textColor: active ? Colors.white : const Color(0xFF4C1D95),
-                    shadowColor: active ? const Color(0xFF4C1D95) : const Color(0xFFD8B4FE),
-                    height: 46,
-                    onTap: () => setState(() => _scene = i),
-                  ),
-                ),
+              return _ThreeDButton(
+                label: 'Sahne ${i + 1}',
+                color: active ? const Color(0xFF7C3AED) : Colors.white,
+                textColor: active ? Colors.white : const Color(0xFF4C1D95),
+                shadowColor: active ? const Color(0xFF4C1D95) : const Color(0xFFD8B4FE),
+                height: 44,
+                onTap: () => setState(() => _scene = i),
               );
             }),
           ),
@@ -161,6 +163,28 @@ class _LessonScenePainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
+
+    if (scene == 3) {
+      // 4. Sahne: Sinav simulasyonu (3 secenek, dogru olan nabizla parlar)
+      final pulse = 1.0 + sin(progress * 2 * pi) * 0.08;
+      final positions = [const Offset(-86, 0), const Offset(0, 0), const Offset(86, 0)];
+      for (int i = 0; i < 3; i++) {
+        final isCorrect = i == 1;
+        canvas.save();
+        canvas.translate(positions[i].dx, positions[i].dy);
+        canvas.scale(isCorrect ? pulse : 0.94);
+        final card = RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -34, 68, 68), const Radius.circular(16));
+        canvas.drawRRect(card, Paint()..color = isCorrect ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.85));
+        canvas.drawCircle(
+          const Offset(-12, -12),
+          8,
+          Paint()..color = isCorrect ? const Color(0xFFFEF08A) : const Color(0xFF7C3AED),
+        );
+        canvas.restore();
+      }
+      canvas.restore();
+      return;
+    }
 
     if (topicId == 'reflection' || topicId == 'paper_fold') {
       final flip = scene == 1 ? sin(progress * pi) : 0.0;
@@ -241,7 +265,7 @@ class _ThreeDButtonState extends State<_ThreeDButton> {
         alignment: Alignment.center,
         child: Text(
           widget.label,
-          style: TextStyle(color: widget.textColor, fontWeight: FontWeight.w900, fontSize: 15),
+          style: TextStyle(color: widget.textColor, fontWeight: FontWeight.w900, fontSize: 14),
         ),
       ),
     );
