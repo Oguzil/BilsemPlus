@@ -23,7 +23,6 @@ class QuestionGenerator {
     final progressRatio = total <= 1 ? 1.0 : index / (total - 1);
     final roll = _rng.nextInt(100);
 
-    // Test icinde kademeli zorlasma + seviye/sinif etkisi
     if (effective <= 2) {
       if (progressRatio < 0.35) return roll < 70 ? 1 : 2;
       if (progressRatio < 0.75) return roll < 65 ? 2 : 3;
@@ -85,7 +84,6 @@ class QuestionGenerator {
       result.add(_buildForTopic(topic, diff, grade));
     }
 
-    // Ilk sorular isinma, sonraki sorular daha zor
     result.sort((a, b) => a.difficulty.compareTo(b.difficulty));
     return result;
   }
@@ -179,13 +177,13 @@ class QuestionGenerator {
 
   QuizQuestion _genCubes(int diff) {
     final maxH = diff == 1 ? 3 : (diff == 2 ? 4 : 5);
-    // Merdiven kurali: Arka sutun (h0) en yuksek, on sutun (h3) en alcak.
-    // Boylece hicbir sutun ondekilerin arkasinda kaybolmaz.
-    final h0 = (diff == 1 ? 2 : 3) + _rng.nextInt(maxH - 1); // Arka
-    final h1 = 1 + _rng.nextInt(h0); // Sol (h0'dan kucuk veya esit)
-    final h2 = 1 + _rng.nextInt(h0); // Sag (h0'dan kucuk veya esit)
+    final h0 = (diff == 1 ? 2 : 3) + _rng.nextInt(maxH - 1);
+    final h1 = 1 + _rng.nextInt(h0);
+    final h2 = 1 + _rng.nextInt(h0);
     final minFront = min(h1, h2);
-    final h3 = diff == 3 ? _rng.nextInt(minFront) : (minFront > 1 ? 1 + _rng.nextInt(minFront - 1) : 0); // On
+    final h3 = diff == 3
+        ? _rng.nextInt(minFront)
+        : (minFront > 1 ? 1 + _rng.nextInt(minFront - 1) : 0);
 
     final total = h0 + h1 + h2 + h3;
 
@@ -308,30 +306,31 @@ class QuestionGenerator {
   QuizQuestion _genAnalogy(int diff) {
     final s1 = _rng.nextInt(4);
     final s2 = (s1 + 1) % 4;
-    final startRot = _rng.nextInt(4);
+    final rotA = _rng.nextInt(4);
     final rotStep = diff == 1 ? 1 : (diff == 2 ? 2 : 3);
-    final targetRot = (startRot + rotStep) % 4;
+    final rotB = _rng.nextInt(4);
+    final targetRotB = (rotB + rotStep) % 4;
     final c1 = palette[0];
     final c2 = palette[2];
 
     final options = <VisualSpec>[
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: targetRot, primaryColor: c2),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: startRot, primaryColor: c1),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: (targetRot + 1) % 4, primaryColor: c2),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s1, rotationQuarter: targetRot, primaryColor: c2),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: targetRotB, primaryColor: c2),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: rotB, primaryColor: c1),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: (targetRotB + 1) % 4, primaryColor: c2),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s1, rotationQuarter: targetRotB, primaryColor: c2),
     ];
 
     return _shuffleOptions(
       topicId: 'analogy',
       group: MainGroup.logic,
-      prompt: 'Başlangıç şekline uygulanan kuralı (${rotStep * 90}° saat yönü + turuncu) yeni şekle uygula:',
+      prompt: 'Soldaki dönüşüm kuralını sağdaki şekle uygula:',
       difficulty: diff,
       qVis: VisualSpec(
-        type: VisualType.textBadge,
-        text: 'Başlangıç: Şekil ${s1 + 1} (${startRot * 90}°)  →  ${rotStep * 90}° + Turuncu',
+        type: VisualType.analogyPair,
+        data: [s1, rotA, rotStep, s2, rotB],
       ),
       options: options,
-      explanation: 'Kural gereği ${rotStep * 90}° döndürme ve renk değişimi birlikte uygulanır.',
+      explanation: 'Soldaki şekil ${rotStep * 90}° dönüp turuncuya geçmiş; aynı kural sağdaki şekle uygulanır.',
     );
   }
 
@@ -454,7 +453,10 @@ class QuestionGenerator {
     List<int> mutate() {
       final s = Set<int>.from(active)..remove(active.first);
       for (int i = 0; i < 9; i++) {
-        if (!active.contains(i)) { s.add(i); break; }
+        if (!active.contains(i)) {
+          s.add(i);
+          break;
+        }
       }
       return s.toList()..sort();
     }
@@ -547,6 +549,7 @@ class QuestionGenerator {
       prompt: prompt,
       difficulty: difficulty,
       questionVisual: qVis,
+      referenceVisual: null,
       options: shuffled,
       correctIndex: shuffled.indexOf(correct),
       explanation: explanation,
