@@ -133,7 +133,7 @@ class QuizQuestion {
 
 class ProgressManager extends ChangeNotifier {
   int xp = 0;
-  int grade = 2; // 1, 2, 3, 4. Sinif
+  int grade = 2;
   int totalSolved = 0;
   int totalCorrect = 0;
   int dailyMissionSolved = 0;
@@ -143,6 +143,7 @@ class ProgressManager extends ChangeNotifier {
   String lastDate = '';
   Map<String, int> groupSolved = {};
   Map<String, int> groupCorrect = {};
+  Map<String, int> topicSolved = {};
   List<String> mistakeTopicIds = [];
 
   int get level => (xp ~/ 100) + 1;
@@ -189,6 +190,9 @@ class ProgressManager extends ChangeNotifier {
       groupSolved[g.name] = prefs.getInt('gs_${g.name}') ?? 0;
       groupCorrect[g.name] = prefs.getInt('gc_${g.name}') ?? 0;
     }
+    for (final t in kAllTopics) {
+      topicSolved[t.id] = prefs.getInt('ts_${t.id}') ?? 0;
+    }
     notifyListeners();
   }
 
@@ -212,6 +216,7 @@ class ProgressManager extends ChangeNotifier {
   }) async {
     totalSolved += 1;
     groupSolved[group.name] = (groupSolved[group.name] ?? 0) + 1;
+    topicSolved[topicId] = (topicSolved[topicId] ?? 0) + 1;
 
     if (isCorrect) {
       totalCorrect += 1;
@@ -264,6 +269,7 @@ class ProgressManager extends ChangeNotifier {
     lastDate = _todayKey();
     groupSolved.clear();
     groupCorrect.clear();
+    topicSolved.clear();
     mistakeTopicIds.clear();
     notifyListeners();
   }
@@ -283,6 +289,9 @@ class ProgressManager extends ChangeNotifier {
     for (final g in MainGroup.values) {
       await prefs.setInt('gs_${g.name}', groupSolved[g.name] ?? 0);
       await prefs.setInt('gc_${g.name}', groupCorrect[g.name] ?? 0);
+    }
+    for (final t in kAllTopics) {
+      await prefs.setInt('ts_${t.id}', topicSolved[t.id] ?? 0);
     }
   }
 }
