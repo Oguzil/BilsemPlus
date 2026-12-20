@@ -5,28 +5,66 @@ import 'models.dart';
 import 'visuals.dart';
 
 class ExamHubTab extends StatelessWidget {
-  const ExamHubTab({super.key});
+  final ProgressManager progress;
+  const ExamHubTab({super.key, required this.progress});
 
   @override
   Widget build(BuildContext context) {
-    final shell = context.findAncestorStateOfType<State<StatefulWidget>>();
-    final ProgressManager? progress = (shell is dynamic) ? shell._progress : null;
-    if (progress == null) return const SizedBox();
-
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
         const Text('Deneme & Modlar', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
         const SizedBox(height: 14),
-        _ExamTile(title: 'Deneme Sınavı (20 Soru)', sub: 'Önceki / Sonraki navigasyonlu prova', color: const Color(0xFF2563EB), onTap: () => Navigator.push(context, MaterialPageRoute(
-          builder: (_) => QuizScreen(title: 'Deneme Sınavı', progress: progress, questionCount: 20, allowStepNav: true, isDailyExam: true),
-        ))),
-        _ExamTile(title: 'Büyük Deneme (40 Soru)', sub: 'Tüm 15 alandan kapsamlı test', color: const Color(0xFF0284C7), onTap: () => Navigator.push(context, MaterialPageRoute(
-          builder: (_) => QuizScreen(title: 'Büyük Deneme', progress: progress, questionCount: 40, allowStepNav: true, isDailyExam: true),
-        ))),
-        _ExamTile(title: '60 Saniye Hız Kapışması', sub: 'Rekorun: ${progress.bestSpeedScore} doğru', color: const Color(0xFFEA580C), onTap: () => Navigator.push(context, MaterialPageRoute(
-          builder: (_) => QuizScreen(title: 'Hız Kapışması', progress: progress, questionCount: 30, isSpeedMode: true),
-        ))),
+        _ExamTile(
+          title: 'Deneme Sınavı (20 Soru)',
+          sub: 'Önceki / Sonraki navigasyonlu prova',
+          color: const Color(0xFF2563EB),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuizScreen(
+                title: 'Deneme Sınavı',
+                progress: progress,
+                questionCount: 20,
+                allowStepNav: true,
+                isDailyExam: true,
+              ),
+            ),
+          ),
+        ),
+        _ExamTile(
+          title: 'Büyük Deneme (40 Soru)',
+          sub: 'Tüm 15 alandan kapsamlı test',
+          color: const Color(0xFF0284C7),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuizScreen(
+                title: 'Büyük Deneme',
+                progress: progress,
+                questionCount: 40,
+                allowStepNav: true,
+                isDailyExam: true,
+              ),
+            ),
+          ),
+        ),
+        _ExamTile(
+          title: '60 Saniye Hız Kapışması',
+          sub: 'Rekorun: ${progress.bestSpeedScore} doğru',
+          color: const Color(0xFFEA580C),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuizScreen(
+                title: 'Hız Kapışması',
+                progress: progress,
+                questionCount: 30,
+                isSpeedMode: true,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -266,7 +304,9 @@ class _QuizScreenState extends State<QuizScreen> {
     );
 
     if (!widget.allowStepNav) {
-      final delay = widget.isSpeedMode ? const Duration(milliseconds: 350) : (isCorrect ? const Duration(milliseconds: 1150) : const Duration(milliseconds: 1900));
+      final delay = widget.isSpeedMode
+          ? const Duration(milliseconds: 350)
+          : (isCorrect ? const Duration(milliseconds: 1150) : const Duration(milliseconds: 1900));
       _autoNextTimer?.cancel();
       _autoNextTimer = Timer(delay, () {
         if (mounted) _goTo(_index + 1);
@@ -286,7 +326,15 @@ class _QuizScreenState extends State<QuizScreen> {
       builder: (_) => AlertDialog(
         title: const Text('Harika İş!'),
         content: Text('Doğru sayın: $_correctCount\nSeviye: ${widget.progress.level}'),
-        actions: [FilledButton(onPressed: () { Navigator.pop(context); Navigator.pop(context); }, child: const Text('Tamam'))],
+        actions: [
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+            child: const Text('Tamam'),
+          ),
+        ],
       ),
     );
   }
@@ -320,8 +368,15 @@ class _QuizScreenState extends State<QuizScreen> {
       appBar: AppBar(
         title: Text(widget.isSpeedMode ? '⏱ $_secondsLeft sn' : widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          IconButton(icon: Icon(_drawMode ? Icons.edit_off_rounded : Icons.draw_rounded, color: _drawMode ? Colors.red : null), onPressed: () => setState(() => _drawMode = !_drawMode)),
-          if (_strokes.isNotEmpty) IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => setState(() => _strokes.clear())),
+          IconButton(
+            icon: Icon(_drawMode ? Icons.edit_off_rounded : Icons.draw_rounded, color: _drawMode ? Colors.red : null),
+            onPressed: () => setState(() => _drawMode = !_drawMode),
+          ),
+          if (_strokes.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => setState(() => _strokes.clear()),
+            ),
         ],
       ),
       body: Stack(
@@ -340,7 +395,9 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2E8F0), width: 2)),
-                    child: _hideMemory ? const SizedBox(width: 210, height: 210, child: Center(child: Text('Süre doldu!'))) : VisualRenderer(spec: q.questionVisual!, size: 210),
+                    child: _hideMemory
+                        ? const SizedBox(width: 210, height: 210, child: Center(child: Text('Süre doldu!')))
+                        : VisualRenderer(spec: q.questionVisual!, size: 210),
                   ),
                 ),
               const SizedBox(height: 16),
@@ -353,8 +410,13 @@ class _QuizScreenState extends State<QuizScreen> {
                   Color border = i == activePick ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0);
                   Color bg = i == activePick ? const Color(0xFFEFF6FF) : Colors.white;
                   if (_checked) {
-                    if (i == q.correctIndex) { border = const Color(0xFF16A34A); bg = const Color(0xFFF0FDF4); }
-                    else if (i == activePick) { border = const Color(0xFFEF4444); bg = const Color(0xFFFEF2F2); }
+                    if (i == q.correctIndex) {
+                      border = const Color(0xFF16A34A);
+                      bg = const Color(0xFFF0FDF4);
+                    } else if (i == activePick) {
+                      border = const Color(0xFFEF4444);
+                      bg = const Color(0xFFFEF2F2);
+                    }
                   }
                   return InkWell(
                     borderRadius: BorderRadius.circular(18),
@@ -412,7 +474,10 @@ class _QuizScreenState extends State<QuizScreen> {
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(color: isCorrect ? const Color(0xFF14532D) : const Color(0xFF1E293B), borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(
+                  color: isCorrect ? const Color(0xFF14532D) : const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(18),
+                ),
                 child: Text(q.explanation, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
               ),
             ),
