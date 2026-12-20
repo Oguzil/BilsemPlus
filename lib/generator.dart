@@ -178,11 +178,15 @@ class QuestionGenerator {
   }
 
   QuizQuestion _genCubes(int diff) {
-    final maxH = diff == 1 ? 2 : (diff == 2 ? 3 : 5);
-    final h0 = 1 + _rng.nextInt(maxH);
-    final h1 = 1 + _rng.nextInt(maxH);
-    final h2 = 1 + _rng.nextInt(maxH);
-    final h3 = diff == 3 ? _rng.nextInt(3) : _rng.nextInt(maxH);
+    final maxH = diff == 1 ? 3 : (diff == 2 ? 4 : 5);
+    // Merdiven kurali: Arka sutun (h0) en yuksek, on sutun (h3) en alcak.
+    // Boylece hicbir sutun ondekilerin arkasinda kaybolmaz.
+    final h0 = (diff == 1 ? 2 : 3) + _rng.nextInt(maxH - 1); // Arka
+    final h1 = 1 + _rng.nextInt(h0); // Sol (h0'dan kucuk veya esit)
+    final h2 = 1 + _rng.nextInt(h0); // Sag (h0'dan kucuk veya esit)
+    final minFront = min(h1, h2);
+    final h3 = diff == 3 ? _rng.nextInt(minFront) : (minFront > 1 ? 1 + _rng.nextInt(minFront - 1) : 0); // On
+
     final total = h0 + h1 + h2 + h3;
 
     final answers = <int>{total};
@@ -199,7 +203,7 @@ class QuestionGenerator {
       difficulty: diff,
       qVis: VisualSpec(type: VisualType.cubeStack, data: [h0, h1, h2, h3]),
       options: list.map((n) => VisualSpec(type: VisualType.textBadge, text: '$n')).toList(),
-      explanation: 'Sütunlardaki küp sayıları toplamı: $h0 + $h1 + $h2 + $h3 = $total küp.',
+      explanation: 'Arka: $h0, Sol: $h1, Sağ: $h2, Ön: $h3 → Toplam $total küp.',
     );
   }
 
