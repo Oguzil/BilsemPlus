@@ -5,16 +5,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BilsemPlusApp());
+  runApp(const BilsemGoApp());
 }
 
-class BilsemPlusApp extends StatelessWidget {
-  const BilsemPlusApp({super.key});
+class BilsemGoApp extends StatelessWidget {
+  const BilsemGoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Bilsem Plus',
+      title: 'BilsemGo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -615,12 +615,11 @@ class QuestionGenerator {
 
   // 3. 3D KUP SAYMA
   QuizQuestion _genCubes(int diff) {
-    // 2x2 tabanda yukseklikler (toplam kup sayisi)
     final maxH = diff == 1 ? 2 : (diff == 2 ? 3 : 4);
     final h0 = 1 + _rng.nextInt(maxH);
     final h1 = 1 + _rng.nextInt(maxH);
     final h2 = 1 + _rng.nextInt(maxH);
-    final h3 = _rng.nextInt(maxH); // on kose 0 olabilir
+    final h3 = _rng.nextInt(maxH);
     final total = h0 + h1 + h2 + h3;
 
     final qVis = VisualSpec(
@@ -703,7 +702,6 @@ class QuestionGenerator {
 
   // 5. MATRIS TAMAMLAMA (3x3)
   QuizQuestion _genMatrix(int diff) {
-    // Her satirda 3 farkli sekil (0,1,2) ve renk donusumu
     final shift = diff == 1 ? 0 : 1;
     final grid = <int>[];
     for (int r = 0; r < 3; r++) {
@@ -712,7 +710,7 @@ class QuestionGenerator {
       }
     }
     final correctShape = grid[8];
-    grid[8] = -1; // Soru isareti
+    grid[8] = -1;
 
     final qVis = VisualSpec(type: VisualType.matrixGrid, data: grid);
     final options = <VisualSpec>[
@@ -763,7 +761,6 @@ class QuestionGenerator {
     final baseShape = _rng.nextInt(4);
     final color = _palette[_rng.nextInt(_palette.length)];
 
-    // 3 secenek ayni seklin donmus hali, 1 secenek ayna yansimasi (farkli!)
     final options = <VisualSpec>[
       VisualSpec(type: VisualType.asymmetricShape, shapeId: baseShape, rotationQuarter: 0, flipX: true, primaryColor: color),
       VisualSpec(type: VisualType.asymmetricShape, shapeId: baseShape, rotationQuarter: 0, primaryColor: color),
@@ -821,7 +818,6 @@ class QuestionGenerator {
     String exp;
 
     if (diff == 3) {
-      // Artan fark: +2, +3, +4, +5
       seq = [start];
       int d = 2;
       for (int i = 0; i < 4; i++) {
@@ -912,10 +908,10 @@ class QuestionGenerator {
 
   // 12. PARCA - BUTUN
   QuizQuestion _genPartWhole(int diff) {
-    final missingSlice = _rng.nextInt(4); // 0..3 ceyrek eksik
+    final missingSlice = _rng.nextInt(4);
     final qVis = VisualSpec(
       type: VisualType.pieSlices,
-      data: [missingSlice, 1], // 1 = butunden eksik hali goster
+      data: [missingSlice, 1],
       primaryColor: _palette[_rng.nextInt(_palette.length)],
     );
 
@@ -923,7 +919,7 @@ class QuestionGenerator {
       final slice = (missingSlice + i) % 4;
       return VisualSpec(
         type: VisualType.pieSlices,
-        data: [slice, 0], // 0 = sadece o dilimi goster
+        data: [slice, 0],
         primaryColor: qVis.primaryColor,
       );
     });
@@ -1155,7 +1151,6 @@ class _BilsemPainter extends CustomPainter {
 
     final path = Path();
     if (shapeId == 0) {
-      // Kalin L-Blok
       path.moveTo(-r, -r);
       path.lineTo(-r * 0.2, -r);
       path.lineTo(-r * 0.2, r * 0.2);
@@ -1164,7 +1159,6 @@ class _BilsemPainter extends CustomPainter {
       path.lineTo(-r, r);
       path.close();
     } else if (shapeId == 1) {
-      // Bayrakli Ok
       path.moveTo(0, -r);
       path.lineTo(r * 0.85, 0);
       path.lineTo(r * 0.25, 0);
@@ -1176,7 +1170,6 @@ class _BilsemPainter extends CustomPainter {
       path.lineTo(-r * 0.85, 0);
       path.close();
     } else if (shapeId == 2) {
-      // Basamakli P Sekli
       path.moveTo(-r * 0.8, -r);
       path.lineTo(r * 0.8, -r);
       path.lineTo(r * 0.8, 0);
@@ -1185,7 +1178,6 @@ class _BilsemPainter extends CustomPainter {
       path.lineTo(-r * 0.8, r);
       path.close();
     } else {
-      // Asimetrik Yelken / Ucgen
       path.moveTo(-r * 0.7, -r);
       path.lineTo(r, r * 0.4);
       path.lineTo(r * 0.2, r);
@@ -1196,7 +1188,6 @@ class _BilsemPainter extends CustomPainter {
     canvas.drawPath(path, fillPaint);
     canvas.drawPath(path, strokePaint);
 
-    // Yon takip noktasi (Siluette cizilmez)
     if (!silhouette) {
       final dotPaint = Paint()..color = accent;
       final dotBorder = Paint()
@@ -1288,7 +1279,6 @@ class _BilsemPainter extends CustomPainter {
   }
 
   void _drawCubes(Canvas canvas, Size size) {
-    // 2x2 izometrik kup yigini: data = [arka, sol, sag, on]
     final h = spec.data;
     final unit = size.width * 0.16;
     final origin = Offset(size.width / 2, size.height * 0.78);
@@ -1331,7 +1321,6 @@ class _BilsemPainter extends CustomPainter {
       canvas.drawPath(right, stroke);
     }
 
-    // Arkadan one dogru cizim sirasi
     final coords = [
       (0.0, 0.0, h[0]),
       (0.0, 1.0, h[1]),
@@ -1453,7 +1442,7 @@ class HomeTab extends StatelessWidget {
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Bilsem Plus', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                Text('BilsemGo', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                 Text('Sade, net ve eğlenceli zeka antrenmanı', style: TextStyle(color: Color(0xFF64748B))),
               ],
             ),
@@ -1984,7 +1973,6 @@ class _QuizScreenState extends State<QuizScreen> {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          // Ilerleme & Zorluk Etiketi
           Row(
             children: [
               Expanded(
@@ -2005,7 +1993,6 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           const SizedBox(height: 16),
 
-          // Soru Metni
           Text(
             q.prompt,
             textAlign: TextAlign.center,
@@ -2013,7 +2000,6 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Buyuk Soru Gorseli
           if (q.questionVisual != null)
             Center(
               child: Container(
@@ -2036,7 +2022,6 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           const SizedBox(height: 20),
 
-          // 2x2 Buyuk Secenek Kartlari
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
