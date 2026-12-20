@@ -28,8 +28,9 @@ jobs:
       - name: Android Klasoru Eksikse Olustur
         run: |
           if [ ! -d "android" ]; then
-            flutter create . --platforms=android
+            flutter create . --platforms=android --project-name bilsem_plus
           fi
+          sed -i 's/android:label="[^"]*"/android:label="Bilsem Plus"/' android/app/src/main/AndroidManifest.xml
 
       - name: Paketleri Yukle
         run: flutter pub get
