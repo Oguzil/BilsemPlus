@@ -22,15 +22,21 @@ jobs:
       - name: Flutter Kur
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.27.1'
           channel: 'stable'
 
-      - name: Android Klasoru Eksikse Olustur
+      - name: Android Klasoru Eksikse Olustur ve Guncelle
         run: |
           if [ ! -d "android" ]; then
             flutter create . --platforms=android --project-name bilsem_plus
           fi
           sed -i 's/android:label="[^"]*"/android:label="BilsemGo"/' android/app/src/main/AndroidManifest.xml
+          if [ -f "android/settings.gradle" ]; then
+            sed -i 's/org.jetbrains.kotlin.android" version "[^"]*"/org.jetbrains.kotlin.android" version "2.0.21"/' android/settings.gradle
+          fi
+          if [ -f "android/build.gradle" ]; then
+            sed -i "s/ext.kotlin_version = '[^']*'/ext.kotlin_version = '2.0.21'/" android/build.gradle
+          fi
 
       - name: Paketleri Yukle
         run: flutter pub get
