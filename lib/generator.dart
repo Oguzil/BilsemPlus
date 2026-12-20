@@ -13,20 +13,27 @@ class QuestionGenerator {
     Color(0xFFE11D48),
   ];
 
-  int _pickRandomDifficulty(int level, int grade) {
+  int _pickDifficultyForIndex({
+    required int index,
+    required int total,
+    required int level,
+    required int grade,
+  }) {
     final effective = level + (grade - 1);
+    final progressRatio = total <= 1 ? 1.0 : index / (total - 1);
     final roll = _rng.nextInt(100);
+
+    // Test icinde kademeli zorlasma + seviye/sinif etkisi
     if (effective <= 2) {
-      if (roll < 55) return 1;
-      if (roll < 90) return 2;
-      return 3;
+      if (progressRatio < 0.35) return roll < 70 ? 1 : 2;
+      if (progressRatio < 0.75) return roll < 65 ? 2 : 3;
+      return roll < 30 ? 2 : 3;
     } else if (effective <= 5) {
-      if (roll < 25) return 1;
-      if (roll < 70) return 2;
-      return 3;
+      if (progressRatio < 0.25) return roll < 40 ? 1 : 2;
+      if (progressRatio < 0.65) return roll < 60 ? 2 : 3;
+      return roll < 15 ? 2 : 3;
     } else {
-      if (roll < 15) return 1;
-      if (roll < 50) return 2;
+      if (progressRatio < 0.2) return 2;
       return 3;
     }
   }
@@ -42,12 +49,21 @@ class QuestionGenerator {
     final List<QuizQuestion> result = [];
 
     if (mistakeTopics != null && mistakeTopics.isNotEmpty) {
-      for (final tid in mistakeTopics.take(count)) {
-        final topic = kAllTopics.firstWhere((t) => t.id == tid, orElse: () => kAllTopics.first);
-        final diff = _pickRandomDifficulty(userLevel, grade);
+      final items = mistakeTopics.take(count).toList();
+      for (int i = 0; i < items.length; i++) {
+        final topic = kAllTopics.firstWhere(
+          (t) => t.id == items[i],
+          orElse: () => kAllTopics.first,
+        );
+        final diff = _pickDifficultyForIndex(
+          index: i,
+          total: items.length,
+          level: userLevel,
+          grade: grade,
+        );
         result.add(_buildForTopic(topic, diff, grade));
       }
-      result.shuffle(_rng);
+      result.sort((a, b) => a.difficulty.compareTo(b.difficulty));
       return result;
     }
 
@@ -60,10 +76,17 @@ class QuestionGenerator {
 
     for (int i = 0; i < count; i++) {
       final topic = pool[_rng.nextInt(pool.length)];
-      final diff = _pickRandomDifficulty(userLevel, grade);
+      final diff = _pickDifficultyForIndex(
+        index: i,
+        total: count,
+        level: userLevel,
+        grade: grade,
+      );
       result.add(_buildForTopic(topic, diff, grade));
     }
-    result.shuffle(_rng);
+
+    // Ilk sorular isinma, sonraki sorular daha zor
+    result.sort((a, b) => a.difficulty.compareTo(b.difficulty));
     return result;
   }
 
@@ -92,23 +115,35 @@ class QuestionGenerator {
     final shapeId = _rng.nextInt(4);
     final startRot = _rng.nextInt(4);
     final steps = diff == 1 ? 1 : (diff == 2 ? 2 : 3);
+    final clockwise = diff < 3 || _rng.nextBool();
     final degrees = steps * 90;
-    final targetRot = (startRot + steps) % 4;
+    final targetRot = clockwise
+        ? (startRot + steps) % 4
+        : (startRot - steps + 400) % 4;
     final color = palette[_rng.nextInt(palette.length)];
+    final dirText = clockwise ? 'saat yönünde' : 'saat yönünün tersine';
 
-    final qVis = VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: startRot, primaryColor: color);
+    final qVis = VisualSpec(
+      type: VisualType.asymmetricShape,
+      shapeId: shapeId,
+      rotationQuarter: startRot,
+      primaryColor: color,
+    );
     final options = <VisualSpec>[
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: targetRot, primaryColor: color),
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: (targetRot + 1) % 4, primaryColor: color),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: (targetRot + 2) % 4, primaryColor: color),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: (targetRot + 3) % 4, primaryColor: color),
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: targetRot, flipX: true, primaryColor: color),
     ];
 
     return _shuffleOptions(
-      topicId: 'rotation', group: MainGroup.visual,
-      prompt: 'Şekli saat yönünde $degrees° döndürürsek hangisi oluşur? (Kırmızı noktayı takip et!)',
-      difficulty: diff, qVis: qVis, options: options,
-      explanation: 'Kırmızı yön noktası saat yönünde $steps çeyrek tur ($degrees°) ilerler.',
+      topicId: 'rotation',
+      group: MainGroup.visual,
+      prompt: 'Şekli $dirText $degrees° döndürürsek hangisi oluşur?',
+      difficulty: diff,
+      qVis: qVis,
+      options: options,
+      explanation: 'Kırmızı nokta $dirText $steps çeyrek tur ($degrees°) ilerler.',
     );
   }
 
@@ -117,7 +152,13 @@ class QuestionGenerator {
     final rot = _rng.nextInt(4);
     final color = palette[_rng.nextInt(palette.length)];
 
-    final qVis = VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: rot, primaryColor: color, accentColor: const Color(0xFFF59E0B));
+    final qVis = VisualSpec(
+      type: VisualType.asymmetricShape,
+      shapeId: shapeId,
+      rotationQuarter: rot,
+      primaryColor: color,
+      accentColor: const Color(0xFFF59E0B),
+    );
     final options = <VisualSpec>[
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: rot, flipX: true, primaryColor: color, accentColor: const Color(0xFFF59E0B)),
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: (rot + 1) % 4, primaryColor: color, accentColor: const Color(0xFFF59E0B)),
@@ -126,32 +167,37 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'reflection', group: MainGroup.visual,
+      topicId: 'reflection',
+      group: MainGroup.visual,
       prompt: 'Bu şeklin sağdaki aynadaki yansıması hangisidir?',
-      difficulty: diff, qVis: qVis, options: options,
+      difficulty: diff,
+      qVis: qVis,
+      options: options,
       explanation: 'Ayna yansımasında şeklin sağ ve sol tarafları yer değiştirir.',
     );
   }
 
   QuizQuestion _genCubes(int diff) {
-    final maxH = diff == 1 ? 2 : (diff == 2 ? 3 : 4);
+    final maxH = diff == 1 ? 2 : (diff == 2 ? 3 : 5);
     final h0 = 1 + _rng.nextInt(maxH);
     final h1 = 1 + _rng.nextInt(maxH);
     final h2 = 1 + _rng.nextInt(maxH);
-    final h3 = _rng.nextInt(maxH);
+    final h3 = diff == 3 ? _rng.nextInt(3) : _rng.nextInt(maxH);
     final total = h0 + h1 + h2 + h3;
 
     final answers = <int>{total};
     while (answers.length < 4) {
-      final c = total + _rng.nextInt(5) - 2;
+      final c = total + _rng.nextInt(7) - 3;
       if (c > 0) answers.add(c);
     }
     final list = answers.toList()..remove(total)..insert(0, total);
 
     return _shuffleOptions(
-      topicId: 'cubes', group: MainGroup.visual,
+      topicId: 'cubes',
+      group: MainGroup.visual,
       prompt: 'Bu 3 boyutlu yapıda görünmeyenler dahil toplam kaç küp vardır?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.cubeStack, data: [h0, h1, h2, h3]),
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.cubeStack, data: [h0, h1, h2, h3]),
       options: list.map((n) => VisualSpec(type: VisualType.textBadge, text: '$n')).toList(),
       explanation: 'Sütunlardaki küp sayıları toplamı: $h0 + $h1 + $h2 + $h3 = $total küp.',
     );
@@ -171,15 +217,18 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'shadow', group: MainGroup.visual,
+      topicId: 'shadow',
+      group: MainGroup.visual,
       prompt: 'Yukarıdaki şeklin tam gölgesi (silüeti) hangisidir?',
-      difficulty: diff, qVis: qVis, options: options,
+      difficulty: diff,
+      qVis: qVis,
+      options: options,
       explanation: 'Gölge, şeklin yönü ve kenar hatlarıyla birebir aynı olmalıdır.',
     );
   }
 
   QuizQuestion _genMatrix(int diff) {
-    final shift = diff == 1 ? 0 : 1;
+    final shift = diff == 1 ? 0 : (diff == 2 ? 1 : 2);
     final grid = <int>[];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -197,15 +246,18 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'matrix', group: MainGroup.logic,
+      topicId: 'matrix',
+      group: MainGroup.logic,
       prompt: 'Matristeki soru işareti (?) yerine hangi şekil gelmelidir?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.matrixGrid, data: grid), options: options,
-      explanation: 'Her satırdaki şekil sırası belirli bir kurala göre tekrar eder.',
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.matrixGrid, data: grid),
+      options: options,
+      explanation: 'Satır ve sütunlardaki kayma kuralı uygulanarak son hücre bulunur.',
     );
   }
 
   QuizQuestion _genPattern(int diff) {
-    final cycleLen = diff == 1 ? 2 : 3;
+    final cycleLen = diff == 1 ? 2 : (diff == 2 ? 3 : 4);
     final seq = List.generate(5, (i) => i % cycleLen);
     final nextVal = 5 % cycleLen;
 
@@ -217,9 +269,12 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'pattern', group: MainGroup.logic,
+      topicId: 'pattern',
+      group: MainGroup.logic,
       prompt: 'Örüntüdeki sıradaki şekil hangisi olmalıdır?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.patternRow, data: seq), options: options,
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.patternRow, data: seq),
+      options: options,
       explanation: 'Örüntü her $cycleLen adımda bir kendini tekrar ediyor.',
     );
   }
@@ -236,10 +291,13 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'odd_one', group: MainGroup.logic,
+      topicId: 'odd_one',
+      group: MainGroup.logic,
       prompt: '3 şekil aynı şeklin döndürülmüş halidir. FARKLI olanı bul!',
-      difficulty: diff, qVis: null, options: options,
-      explanation: 'Diğer 3 şekil sadece döndürülmüştür; doğru cevap ters çevrilmiştir (ayna yansıması).',
+      difficulty: diff,
+      qVis: null,
+      options: options,
+      explanation: 'Diğer 3 şekil sadece döndürülmüştür; doğru cevap ters çevrilmiştir.',
     );
   }
 
@@ -247,7 +305,8 @@ class QuestionGenerator {
     final s1 = _rng.nextInt(4);
     final s2 = (s1 + 1) % 4;
     final startRot = _rng.nextInt(4);
-    final targetRot = (startRot + 1) % 4;
+    final rotStep = diff == 1 ? 1 : (diff == 2 ? 2 : 3);
+    final targetRot = (startRot + rotStep) % 4;
     final c1 = palette[0];
     final c2 = palette[2];
 
@@ -259,15 +318,16 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'analogy', group: MainGroup.logic,
-      prompt: 'Başlangıç şekline uygulanan kuralı (90° saat yönü + turuncu) yeni şekle uygula:',
+      topicId: 'analogy',
+      group: MainGroup.logic,
+      prompt: 'Başlangıç şekline uygulanan kuralı (${rotStep * 90}° saat yönü + turuncu) yeni şekle uygula:',
       difficulty: diff,
       qVis: VisualSpec(
         type: VisualType.textBadge,
-        text: 'Başlangıç: Şekil ${s1 + 1} (${startRot * 90}°)  →  90° + Turuncu',
+        text: 'Başlangıç: Şekil ${s1 + 1} (${startRot * 90}°)  →  ${rotStep * 90}° + Turuncu',
       ),
       options: options,
-      explanation: 'Başlangıçtaki kural 90° saat yönünde dönme ve turuncu renge geçiş olduğu için doğru cevap budur.',
+      explanation: 'Kural gereği ${rotStep * 90}° döndürme ve renk değişimi birlikte uygulanır.',
     );
   }
 
@@ -280,46 +340,58 @@ class QuestionGenerator {
 
     if (diff == 3) {
       seq = [start];
-      int d = 2;
+      int d = 3;
       for (int i = 0; i < 4; i++) {
         seq.add(seq.last + d);
-        d++;
+        d += 2;
       }
       answer = seq.last + d;
-      exp = 'Sayılar arasındaki fark her adımda 1 artıyor (+2, +3, +4, +5, +6).';
-    } else {
+      exp = 'Sayılar arasındaki fark tek sayılarla artıyor (+3, +5, +7, +9, +11).';
+    } else if (diff == 2) {
       seq = List.generate(4, (i) => start + i * step);
       answer = start + 4 * step;
       exp = 'Sayılar her adımda +$step artıyor.';
+    } else {
+      seq = List.generate(4, (i) => start + i * 2);
+      answer = start + 8;
+      exp = 'Sayılar her adımda +2 artıyor.';
     }
 
-    final opts = [answer, answer + 2, max(1, answer - 1), answer + step]
+    final opts = [answer, answer + 3, max(1, answer - 2), answer + step]
         .map((n) => VisualSpec(type: VisualType.textBadge, text: '$n'))
         .toList();
 
     return _shuffleOptions(
-      topicId: 'number_series', group: MainGroup.numeric,
+      topicId: 'number_series',
+      group: MainGroup.numeric,
       prompt: 'Sayı dizisindeki soru işareti (?) yerine hangi sayı gelmelidir?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.textBadge, text: '${seq.join('  -  ')}  -  ?'),
-      options: opts, explanation: exp,
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.textBadge, text: '${seq.join('  -  ')}  -  ?'),
+      options: opts,
+      explanation: exp,
     );
   }
 
   QuizQuestion _genCipher(int diff, int grade) {
     final a = 2 + _rng.nextInt(3 + grade);
     final b = 3 + _rng.nextInt(4 + grade);
-    final ans = diff == 1 ? (a + b) : (a * 2 + b);
-    final expr = diff == 1 ? '★ + ▲ = ?' : '★ + ★ + ▲ = ?';
+    final ans = diff == 1 ? (a + b) : (diff == 2 ? (a * 2 + b) : (a * 3 - b + 4));
+    final expr = diff == 1
+        ? '★ + ▲ = ?'
+        : (diff == 2 ? '★ + ★ + ▲ = ?' : '3×★ - ▲ + 4 = ?');
 
-    final opts = [ans, ans + 1, ans + 2, max(1, ans - 2)]
+    final opts = [ans, ans + 2, max(1, ans - 2), ans + 5]
         .map((n) => VisualSpec(type: VisualType.textBadge, text: '$n'))
         .toList();
 
     return _shuffleOptions(
-      topicId: 'cipher', group: MainGroup.numeric,
+      topicId: 'cipher',
+      group: MainGroup.numeric,
       prompt: 'Sembollerin değerlerine göre işlemin sonucu kaçtır?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.textBadge, text: '★ = $a   |   ▲ = $b\n$expr'),
-      options: opts, explanation: 'Sembollerin yerine sayılarını koyduğumuzda sonuç $ans olur.',
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.textBadge, text: '★ = $a   |   ▲ = $b\n$expr'),
+      options: opts,
+      explanation: 'Sembollerin yerine değerleri yazıldığında sonuç $ans olur.',
     );
   }
 
@@ -327,17 +399,24 @@ class QuestionGenerator {
     final elma = 2 + _rng.nextInt(2 + grade);
     final armut = elma * 2;
     final targetCount = diff == 1 ? 1 : (diff == 2 ? 2 : 3);
-    final ans = armut * targetCount;
+    final ans = armut * targetCount + (diff == 3 ? elma : 0);
 
-    final opts = [ans, ans + elma, max(1, ans - elma), ans + 3]
+    final opts = [ans, ans + elma, max(1, ans - elma), ans + 4]
         .map((n) => VisualSpec(type: VisualType.textBadge, text: '$n kg'))
         .toList();
 
+    final extraText = diff == 3 ? ' + 🍎' : '';
     return _shuffleOptions(
-      topicId: 'scale', group: MainGroup.numeric,
+      topicId: 'scale',
+      group: MainGroup.numeric,
       prompt: 'Terazi dengede olduğuna göre soru işareti kaç kg olmalıdır?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.textBadge, text: '🍎 = $elma kg\n🍐 = 🍎 + 🍎\n$targetCount adet 🍐 = ? kg'),
-      options: opts, explanation: '1 armut = $armut kg. $targetCount adet armut = $ans kg eder.',
+      difficulty: diff,
+      qVis: VisualSpec(
+        type: VisualType.textBadge,
+        text: '🍎 = $elma kg\n🍐 = 🍎 + 🍎\n$targetCount adet 🍐$extraText = ? kg',
+      ),
+      options: opts,
+      explanation: '1 armut = $armut kg. Hesaplandığında toplam $ans kg eder.',
     );
   }
 
@@ -350,15 +429,18 @@ class QuestionGenerator {
     });
 
     return _shuffleOptions(
-      topicId: 'part_whole', group: MainGroup.numeric,
+      topicId: 'part_whole',
+      group: MainGroup.numeric,
       prompt: 'Daireyi tam bir bütün yapmak için hangi eksik parça yerleştirilmelidir?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.pieSlices, data: [missingSlice, 1], primaryColor: color),
-      options: options, explanation: 'Eksik olan çeyrek dilimin yönü dairedeki boşlukla birebir örtüşmelidir.',
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.pieSlices, data: [missingSlice, 1], primaryColor: color),
+      options: options,
+      explanation: 'Eksik olan çeyrek dilimin yönü dairedeki boşlukla birebir örtüşmelidir.',
     );
   }
 
   QuizQuestion _genMemory(int diff) {
-    final count = diff == 1 ? 3 : (diff == 2 ? 4 : 5);
+    final count = diff == 1 ? 3 : (diff == 2 ? 4 : 6);
     final active = <int>{};
     while (active.length < count) {
       active.add(_rng.nextInt(9));
@@ -381,10 +463,13 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'memory', group: MainGroup.verbalMemory,
+      topicId: 'memory',
+      group: MainGroup.verbalMemory,
       prompt: 'Renkli karelerin yerini aklında tut! Hangisi az önce gördüğün tabloydu?',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.memoryGrid, data: correctList),
-      options: options, explanation: '3 saniye boyunca gösterilen renkli karelerin konumu doğru seçenekteki gibidir.',
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.memoryGrid, data: correctList),
+      options: options,
+      explanation: '3 saniye boyunca gösterilen renkli karelerin konumu doğru seçenekteki gibidir.',
       isMemory: true,
     );
   }
@@ -394,7 +479,13 @@ class QuestionGenerator {
     final rot = _rng.nextInt(4);
     final color = palette[_rng.nextInt(palette.length)];
 
-    final qVis = VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: rot, primaryColor: color, accentColor: const Color(0xFF10B981));
+    final qVis = VisualSpec(
+      type: VisualType.asymmetricShape,
+      shapeId: shapeId,
+      rotationQuarter: rot,
+      primaryColor: color,
+      accentColor: const Color(0xFF10B981),
+    );
     final options = <VisualSpec>[
       qVis,
       VisualSpec(type: VisualType.asymmetricShape, shapeId: shapeId, rotationQuarter: rot, flipX: true, primaryColor: color, accentColor: const Color(0xFF10B981)),
@@ -403,10 +494,13 @@ class QuestionGenerator {
     ];
 
     return _shuffleOptions(
-      topicId: 'attention', group: MainGroup.verbalMemory,
+      topicId: 'attention',
+      group: MainGroup.verbalMemory,
       prompt: 'Yukarıdaki şeklin BİREBİR AYNISINI dikkatlice bul!',
-      difficulty: diff, qVis: qVis, options: options,
-      explanation: 'Dikkat sorularında şeklin hem yönü hem de yeşil işaret noktası birebir aynı olmalıdır.',
+      difficulty: diff,
+      qVis: qVis,
+      options: options,
+      explanation: 'Şeklin hem yönü hem de yeşil işaret noktası birebir aynı olmalıdır.',
     );
   }
 
@@ -421,9 +515,11 @@ class QuestionGenerator {
     final item = bank[_rng.nextInt(bank.length)];
 
     return _shuffleOptions(
-      topicId: 'verbal', group: MainGroup.verbalMemory,
+      topicId: 'verbal',
+      group: MainGroup.verbalMemory,
       prompt: 'Kelimeler arasındaki ilişkiyi bul ve boşluğu tamamla:',
-      difficulty: diff, qVis: VisualSpec(type: VisualType.textBadge, text: item.$1),
+      difficulty: diff,
+      qVis: VisualSpec(type: VisualType.textBadge, text: item.$1),
       options: item.$2.map((t) => VisualSpec(type: VisualType.textBadge, text: t)).toList(),
       explanation: item.$3,
     );
@@ -442,9 +538,15 @@ class QuestionGenerator {
     final correct = options[0];
     final shuffled = List<VisualSpec>.from(options)..shuffle(_rng);
     return QuizQuestion(
-      topicId: topicId, group: group, prompt: prompt, difficulty: difficulty,
-      questionVisual: qVis, options: shuffled, correctIndex: shuffled.indexOf(correct),
-      explanation: explanation, isMemory: isMemory,
+      topicId: topicId,
+      group: group,
+      prompt: prompt,
+      difficulty: difficulty,
+      questionVisual: qVis,
+      options: shuffled,
+      correctIndex: shuffled.indexOf(correct),
+      explanation: explanation,
+      isMemory: isMemory,
     );
   }
 }
