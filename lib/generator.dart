@@ -246,20 +246,28 @@ class QuestionGenerator {
   QuizQuestion _genAnalogy(int diff) {
     final s1 = _rng.nextInt(4);
     final s2 = (s1 + 1) % 4;
+    final startRot = _rng.nextInt(4);
+    final targetRot = (startRot + 1) % 4;
+    final c1 = palette[0];
+    final c2 = palette[2];
 
     final options = <VisualSpec>[
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: 1, primaryColor: palette[2]),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: 0, primaryColor: palette[0]),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: 2, primaryColor: palette[2]),
-      VisualSpec(type: VisualType.asymmetricShape, shapeId: s1, rotationQuarter: 1, primaryColor: palette[2]),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: targetRot, primaryColor: c2),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: startRot, primaryColor: c1),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s2, rotationQuarter: (targetRot + 1) % 4, primaryColor: c2),
+      VisualSpec(type: VisualType.asymmetricShape, shapeId: s1, rotationQuarter: targetRot, primaryColor: c2),
     ];
 
     return _shuffleOptions(
       topicId: 'analogy', group: MainGroup.logic,
-      prompt: 'Verilen kurala göre yeni şekil 90° saat yönünde dönüp turuncu olursa hangisi oluşur?',
-      difficulty: diff, qVis: const VisualSpec(type: VisualType.textBadge, text: 'Kural: Şekil 90° döner ve turuncu olur'),
+      prompt: 'Başlangıç şekline uygulanan kuralı (90° saat yönü + turuncu) yeni şekle uygula:',
+      difficulty: diff,
+      qVis: VisualSpec(
+        type: VisualType.textBadge,
+        text: 'Başlangıç: Şekil ${s1 + 1} (${startRot * 90}°)  →  90° + Turuncu',
+      ),
       options: options,
-      explanation: 'Analoji kuralı gereği hem 90° döndürme hem renk değişimi birlikte uygulanır.',
+      explanation: 'Başlangıçtaki kural 90° saat yönünde dönme ve turuncu renge geçiş olduğu için doğru cevap budur.',
     );
   }
 
