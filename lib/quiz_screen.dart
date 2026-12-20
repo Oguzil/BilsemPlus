@@ -36,20 +36,18 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizScreenState extends State<QuizScreen> {
   late List<QuizQuestion> _questions;
-  late List<int?> _answers;
   int _index = 0;
-  int? _pendingPick;
+  int? _selected;
   int _correctCount = 0;
-  bool _checked = false;
   bool _showHint = false;
   bool _showBubble = false;
   bool _hideMemory = false;
   bool _drawMode = false;
   final List<List<Offset>> _strokes = [];
   Timer? _memoryTimer;
-  Timer? _speedTimer;
+  Timer? _questionTimer;
   Timer? _autoNextTimer;
-  int _secondsLeft = 60;
+  int _secondsLeft = 45;
 
   @override
   void initState() {
@@ -62,50 +60,50 @@ class _QuizScreenState extends State<QuizScreen> {
       specificGroup: widget.filterGroup,
       mistakeTopics: widget.isMistakeReview ? widget.progress.mistakeTopicIds : null,
     );
-    _answers = List<int?>.filled(_questions.length, null);
-    _checkMemoryTimer();
-    if (widget.isSpeedMode) {
-      _speedTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-        if (!mounted) return;
-        if (_secondsLeft <= 1) {
-          t.cancel();
-          _finishQuiz();
-        } else {
-          setState(() => _secondsLeft--);
-        }
-      });
-    }
+    _startTimersForQuestion();
   }
 
   @override
   void dispose() {
     _memoryTimer?.cancel();
-    _speedTimer?.cancel();
+    _questionTimer?.cancel();
     _autoNextTimer?.cancel();
     super.dispose();
   }
 
-  void _checkMemoryTimer() {
+  void _startTimersForQuestion() {
     _memoryTimer?.cancel();
+    _questionTimer?.cancel();
+    _autoNextTimer?.cancel();
     _hideMemory = false;
+    _secondsLeft = widget.isSpeedMode ? 60 : 45;
+
     if (_questions[_index].isMemory) {
       _memoryTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) setState(() => _hideMemory = true);
       });
     }
+
+    _questionTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        if (_selected == null) _goNext();
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
   }
 
-  Future<void> _checkAnswer() async {
-    final pick = _pendingPick ?? _answers[_index];
-    if (pick == null || _checked) return;
+  Future<void> _onTapOption(int i) async {
+    if (_selected != null) return;
+    _questionTimer?.cancel();
 
     final q = _questions[_index];
-    final isCorrect = pick == q.correctIndex;
-    _answers[_index] = pick;
-
+    final isCorrect = i == q.correctIndex;
     setState(() {
-      _checked = true;
-      _showBubble = !widget.isSpeedMode;
+      _selected = i;
+      _showBubble = true;
       if (isCorrect) _correctCount++;
     });
 
@@ -117,19 +115,31 @@ class _QuizScreenState extends State<QuizScreen> {
       isMistakeReview: widget.isMistakeReview,
     );
 
-    if (!widget.allowStepNav) {
-      final delay = widget.isSpeedMode
-          ? const Duration(milliseconds: 350)
-          : (isCorrect ? const Duration(milliseconds: 1150) : const Duration(milliseconds: 1900));
-      _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(delay, () {
-        if (mounted) _goTo(_index + 1);
-      });
+    final delay = isCorrect ? const Duration(milliseconds: 1150) : const Duration(milliseconds: 1850);
+    _autoNextTimer = Timer(delay, () {
+      if (mounted) _goNext();
+    });
+  }
+
+  void _goNext() {
+    _autoNextTimer?.cancel();
+    if (_index + 1 >= _questions.length) {
+      _finishQuiz();
+      return;
     }
+    setState(() {
+      _index++;
+      _selected = null;
+      _showHint = false;
+      _showBubble = false;
+      _strokes.clear();
+      _drawMode = false;
+    });
+    _startTimersForQuestion();
   }
 
   Future<void> _finishQuiz() async {
-    _speedTimer?.cancel();
+    _questionTimer?.cancel();
     _autoNextTimer?.cancel();
     if (widget.isDailyExam) await widget.progress.markDailyExamDone();
     if (widget.isSpeedMode) await widget.progress.updateSpeedScore(_correctCount);
@@ -139,58 +149,35 @@ class _QuizScreenState extends State<QuizScreen> {
       barrierDismissible: false,
       builder: (_) => AlertDialog(
         title: const Text('Harika İş!'),
-        content: Text('Doğru sayın: $_correctCount\nSeviye: ${widget.progress.level}'),
+        content: Text('Doğru sayın: $_correctCount / ${_questions.length}\nSeviye: ${widget.progress.level}'),
         actions: [
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: const Text('Tamam'),
-          ),
+          FilledButton(onPressed: () { Navigator.pop(context); Navigator.pop(context); }, child: const Text('Tamam')),
         ],
       ),
     );
   }
 
-  void _goTo(int nextIndex) {
-    _autoNextTimer?.cancel();
-    if (nextIndex >= _questions.length) {
-      _finishQuiz();
-      return;
-    }
-    if (nextIndex < 0) return;
-    setState(() {
-      _index = nextIndex;
-      _pendingPick = _answers[_index];
-      _checked = _answers[_index] != null;
-      _showHint = false;
-      _showBubble = false;
-      _strokes.clear();
-      _drawMode = false;
-    });
-    _checkMemoryTimer();
-  }
-
   @override
   Widget build(BuildContext context) {
     final q = _questions[_index];
-    final activePick = _pendingPick ?? _answers[_index];
-    final isCorrect = activePick == q.correctIndex;
+    final isCorrect = _selected == q.correctIndex;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isSpeedMode ? '⏱ $_secondsLeft sn' : widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          IconButton(
-            icon: Icon(_drawMode ? Icons.edit_off_rounded : Icons.draw_rounded, color: _drawMode ? Colors.red : null),
-            onPressed: () => setState(() => _drawMode = !_drawMode),
-          ),
-          if (_strokes.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: () => setState(() => _strokes.clear()),
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: _secondsLeft <= 10 ? const Color(0xFFFEE2E2) : const Color(0xFFDBEAFE),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('⏱ $_secondsLeft sn', style: TextStyle(fontWeight: FontWeight.w800, color: _secondsLeft <= 10 ? const Color(0xFFDC2626) : const Color(0xFF1D4ED8))),
             ),
+          ),
+          IconButton(icon: Icon(_drawMode ? Icons.edit_off_rounded : Icons.draw_rounded, color: _drawMode ? Colors.red : null), onPressed: () => setState(() => _drawMode = !_drawMode)),
         ],
       ),
       body: Stack(
@@ -199,7 +186,7 @@ class _QuizScreenState extends State<QuizScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               LinearProgressIndicator(value: (_index + 1) / _questions.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text('Soru ${_index + 1} / ${_questions.length}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF475569))),
               const SizedBox(height: 6),
               Text(q.prompt, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -209,9 +196,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2E8F0), width: 2)),
-                    child: _hideMemory
-                        ? const SizedBox(width: 210, height: 210, child: Center(child: Text('Süre doldu!')))
-                        : VisualRenderer(spec: q.questionVisual!, size: 210),
+                    child: _hideMemory ? const SizedBox(width: 210, height: 210, child: Center(child: Text('Süre doldu!\nHatırladığını seç.', textAlign: TextAlign.center))) : VisualRenderer(spec: q.questionVisual!, size: 210),
                   ),
                 ),
               const SizedBox(height: 16),
@@ -221,20 +206,15 @@ class _QuizScreenState extends State<QuizScreen> {
                 itemCount: q.options.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.15),
                 itemBuilder: (context, i) {
-                  Color border = i == activePick ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0);
-                  Color bg = i == activePick ? const Color(0xFFEFF6FF) : Colors.white;
-                  if (_checked) {
-                    if (i == q.correctIndex) {
-                      border = const Color(0xFF16A34A);
-                      bg = const Color(0xFFF0FDF4);
-                    } else if (i == activePick) {
-                      border = const Color(0xFFEF4444);
-                      bg = const Color(0xFFFEF2F2);
-                    }
+                  Color border = const Color(0xFFE2E8F0);
+                  Color bg = Colors.white;
+                  if (_selected != null) {
+                    if (i == q.correctIndex) { border = const Color(0xFF16A34A); bg = const Color(0xFFF0FDF4); }
+                    else if (i == _selected) { border = const Color(0xFFEF4444); bg = const Color(0xFFFEF2F2); }
                   }
                   return InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: _checked ? null : () => setState(() => _pendingPick = i),
+                    onTap: () => _onTapOption(i),
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2.5)),
@@ -243,63 +223,29 @@ class _QuizScreenState extends State<QuizScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               if (_showHint)
                 Container(
-                  margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: const Color(0xFFFEF9C3), borderRadius: BorderRadius.circular(14)),
                   child: Text('İpucu: ${q.explanation}', style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() => _showHint = true),
-                    icon: const Icon(Icons.lightbulb_outline_rounded),
-                    label: const Text('İpucu'),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: activePick == null
-                          ? null
-                          : (_checked
-                              ? (widget.allowStepNav ? () => _goTo(_index + 1) : null)
-                              : _checkAnswer),
-                      child: Text(
-                        _checked
-                            ? (widget.allowStepNav ? 'Sonraki →' : 'Geçiliyor...')
-                            : 'Cevabı Kontrol Et',
-                      ),
-                    ),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(onPressed: () => setState(() => _showHint = true), icon: const Icon(Icons.lightbulb_outline_rounded), label: const Text('İpucu Göster')),
               ),
-              if (widget.allowStepNav) ...[
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton.icon(onPressed: _index > 0 ? () => _goTo(_index - 1) : null, icon: const Icon(Icons.arrow_back), label: const Text('Önceki')),
-                    TextButton(onPressed: _finishQuiz, child: const Text('Sınavı Bitir')),
-                  ],
-                ),
-              ],
             ],
           ),
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 280),
+            duration: const Duration(milliseconds: 260),
             right: _showBubble ? 14 : -340,
-            bottom: 78,
+            bottom: 24,
             child: IgnorePointer(
               ignoring: !_showBubble,
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: isCorrect ? const Color(0xFF14532D) : const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(18),
-                ),
+                decoration: BoxDecoration(color: isCorrect ? const Color(0xFF14532D) : const Color(0xFF1E293B), borderRadius: BorderRadius.circular(18)),
                 child: Text(q.explanation, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
               ),
             ),
