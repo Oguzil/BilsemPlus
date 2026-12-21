@@ -1,318 +1,492 @@
+import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-enum MainGroup { visual, logic, numeric, verbalMemory }
 
 class BilsemTopic {
   final String id;
   final String title;
   final String subtitle;
-  final MainGroup group;
-  final IconData icon;
   final Color color;
+  final IconData icon;
 
   const BilsemTopic({
     required this.id,
     required this.title,
     required this.subtitle,
-    required this.group,
-    required this.icon,
     required this.color,
+    required this.icon,
   });
 }
 
-const List<BilsemTopic> kAllTopics = [
-  BilsemTopic(id: 'rotation', title: 'Döndürme', subtitle: '90°, 180°, 270° yön bulma', group: MainGroup.visual, icon: Icons.rotate_right_rounded, color: Color(0xFF7C3AED)),
-  BilsemTopic(id: 'reflection', title: 'Ayna Yansıması', subtitle: 'Yatay ve dikey simetri', group: MainGroup.visual, icon: Icons.flip_rounded, color: Color(0xFF9333EA)),
-  BilsemTopic(id: 'cubes', title: '3D Küp Sayma', subtitle: 'Gizli küpleri hesapla', group: MainGroup.visual, icon: Icons.view_in_ar_rounded, color: Color(0xFF6D28D9)),
-  BilsemTopic(id: 'top_view', title: 'Üstten Bakış', subtitle: 'Küp yapısının üst görünümü', group: MainGroup.visual, icon: Icons.layers_rounded, color: Color(0xFF5B21B6)),
-  BilsemTopic(id: 'paper_fold', title: 'Kağıt Katlama', subtitle: 'Katla, del ve açılmış halini bul', group: MainGroup.visual, icon: Icons.auto_stories_rounded, color: Color(0xFF8B5CF6)),
-  BilsemTopic(id: 'shadow', title: 'Gölge & Silüet', subtitle: 'Doğru gölgeyi eşleştir', group: MainGroup.visual, icon: Icons.contrast_rounded, color: Color(0xFFA855F7)),
-  BilsemTopic(id: 'matrix', title: 'Matris Tamamlama', subtitle: 'Eksik kareyi bul', group: MainGroup.logic, icon: Icons.grid_view_rounded, color: Color(0xFFC026D3)),
-  BilsemTopic(id: 'pattern', title: 'Şekil Örüntüsü', subtitle: 'Sıradaki şekli tahmin et', group: MainGroup.logic, icon: Icons.linear_scale_rounded, color: Color(0xFFD946EF)),
-  BilsemTopic(id: 'pattern_fill', title: 'Desen Tamamlama', subtitle: 'Eksik deseni yerine koy', group: MainGroup.logic, icon: Icons.dashboard_customize_rounded, color: Color(0xFF7E22CE)),
-  BilsemTopic(id: 'odd_one', title: 'Farklı Olanı Bul', subtitle: 'Kuralı bozan şekil', group: MainGroup.logic, icon: Icons.rule_rounded, color: Color(0xFFDB2777)),
-  BilsemTopic(id: 'analogy', title: 'Şekil Analojisi', subtitle: 'İlişkiyi diğerine uygula', group: MainGroup.logic, icon: Icons.compare_arrows_rounded, color: Color(0xFFE11D48)),
-  BilsemTopic(id: 'number_series', title: 'Sayı Dizileri', subtitle: 'Artış kuralını çöz', group: MainGroup.numeric, icon: Icons.looks_one_rounded, color: Color(0xFFEA580C)),
-  BilsemTopic(id: 'cipher', title: 'Şifreleme', subtitle: 'Sembol-sayı eşleştirme', group: MainGroup.numeric, icon: Icons.vpn_key_rounded, color: Color(0xFFD97706)),
-  BilsemTopic(id: 'scale', title: 'Terazi & Denge', subtitle: 'Ağırlık mantığı kur', group: MainGroup.numeric, icon: Icons.balance_rounded, color: Color(0xFFCA8A04)),
-  BilsemTopic(id: 'part_whole', title: 'Parça - Bütün', subtitle: 'Eksik dilimleri tamamla', group: MainGroup.numeric, icon: Icons.pie_chart_rounded, color: Color(0xFF9333EA)),
-  BilsemTopic(id: 'memory', title: 'Görsel Hafıza', subtitle: '3 saniye bak ve hatırla', group: MainGroup.verbalMemory, icon: Icons.psychology_rounded, color: Color(0xFF16A34A)),
-  BilsemTopic(id: 'attention', title: 'Dikkat & Odaklanma', subtitle: 'Aynısını hızla yakala', group: MainGroup.verbalMemory, icon: Icons.center_focus_strong_rounded, color: Color(0xFF059669)),
-  BilsemTopic(id: 'verbal', title: 'Sözel Mantık', subtitle: 'Kelime ilişkisi ve sıralama', group: MainGroup.verbalMemory, icon: Icons.menu_book_rounded, color: Color(0xFF6366F1)),
+const kBilsemTopics = [
+  BilsemTopic(
+    id: 'top_view',
+    title: 'Üstten Görünüm',
+    subtitle: 'Halka kule ve renkli küp ızgaraları',
+    color: Color(0xFF7C3AED),
+    icon: Icons.layers_rounded,
+  ),
+  BilsemTopic(
+    id: 'paper_fold',
+    title: 'Kağıt Katlama',
+    subtitle: 'Katlama okları, kesik çizgiler ve delikler',
+    color: Color(0xFF6D28D9),
+    icon: Icons.content_cut_rounded,
+  ),
+  BilsemTopic(
+    id: 'memory_grid',
+    title: 'Görsel Hafıza',
+    subtitle: '5 sn ezberle, şıklardan bul',
+    color: Color(0xFF9333EA),
+    icon: Icons.grid_view_rounded,
+  ),
+  BilsemTopic(
+    id: 'balance',
+    title: 'Terazi & Denge',
+    subtitle: 'Satır kaymasız eşitlik mantığı',
+    color: Color(0xFF5B21B6),
+    icon: Icons.scale_rounded,
+  ),
+  BilsemTopic(
+    id: 'number_seq',
+    title: 'Sayı Dizileri',
+    subtitle: 'Kutucuklu örüntü ve artış kuralı',
+    color: Color(0xFF8B5CF6),
+    icon: Icons.format_list_numbered_rounded,
+  ),
+  BilsemTopic(
+    id: 'pattern_fill',
+    title: 'Desen Tamamlama',
+    subtitle: '2×2 komşu parça eşleştirme',
+    color: Color(0xFFA855F7),
+    icon: Icons.extension_rounded,
+  ),
+  BilsemTopic(
+    id: 'cube_face',
+    title: 'Küp Yüzü',
+    subtitle: 'Sabit üst yüz ve yan renk ilişkisi',
+    color: Color(0xFF4C1D95),
+    icon: Icons.view_in_ar_rounded,
+  ),
+  BilsemTopic(
+    id: 'cipher',
+    title: 'Harf-Rakam Şifre',
+    subtitle: 'Karışık gruplardan şifre çözme',
+    color: Color(0xFF7E22CE),
+    icon: Icons.password_rounded,
+  ),
+  BilsemTopic(
+    id: 'analogy',
+    title: 'Görsel Analoji',
+    subtitle: 'Ölçek ve dönüşüm ilişkisi',
+    color: Color(0xFF6366F1),
+    icon: Icons.compare_arrows_rounded,
+  ),
+  BilsemTopic(
+    id: 'matrix_3x3',
+    title: '3×3 Matris',
+    subtitle: '2×2 alt bölmeli tablo tamamlama',
+    color: Color(0xFF581C87),
+    icon: Icons.apps_rounded,
+  ),
 ];
 
-String groupTitle(MainGroup g) {
-  switch (g) {
-    case MainGroup.visual:
-      return 'Görsel & Uzamsal';
-    case MainGroup.logic:
-      return 'Mantık & Desen';
-    case MainGroup.numeric:
-      return 'Sayısal & Parça-Bütün';
-    case MainGroup.verbalMemory:
-      return 'Sözel, Dikkat & Hafıza';
-  }
-}
-
-IconData groupIcon(MainGroup g) {
-  switch (g) {
-    case MainGroup.visual:
-      return Icons.visibility_rounded;
-    case MainGroup.logic:
-      return Icons.extension_rounded;
-    case MainGroup.numeric:
-      return Icons.calculate_rounded;
-    case MainGroup.verbalMemory:
-      return Icons.lightbulb_rounded;
-  }
-}
-
-Color groupColor(MainGroup g) {
-  switch (g) {
-    case MainGroup.visual:
-      return const Color(0xFF7C3AED);
-    case MainGroup.logic:
-      return const Color(0xFFC026D3);
-    case MainGroup.numeric:
-      return const Color(0xFFEA580C);
-    case MainGroup.verbalMemory:
-      return const Color(0xFF6366F1);
-  }
-}
-
-enum VisualType {
-  asymmetricShape,
-  matrixGrid,
-  patternRow,
-  cubeStack,
-  pieSlices,
-  textBadge,
+enum QuestionKind {
+  topViewRings,
+  topViewCubes,
+  balanceLines,
+  numberBoxes,
   memoryGrid,
-  analogyPair,
-  topViewGrid,
   paperFold,
-  patternGrid,
+  patternCompletion,
+  cubeFace,
+  cipherMatch,
+  visualAnalogy,
+  matrix3x3,
 }
 
-class VisualSpec {
-  final VisualType type;
-  final int shapeId;
-  final int rotationQuarter;
-  final bool flipX;
-  final bool silhouette;
-  final Color primaryColor;
-  final Color accentColor;
-  final List<int> data;
-  final String text;
+class BilsemQuestion {
+  final String id;
+  final String topicId;
+  final QuestionKind kind;
+  final String prompt;
+  final String hint;
+  final String explanation;
+  final List<String> optionLabels;
+  final int correctIndex;
+  final Map<String, dynamic> payload;
+  final List> optionPayloads;
+  final bool isMemoryQuestion;
 
-  const VisualSpec({
-    required this.type,
-    this.shapeId = 0,
-    this.rotationQuarter = 0,
-    this.flipX = false,
-    this.silhouette = false,
-    this.primaryColor = const Color(0xFF7C3AED),
-    this.accentColor = const Color(0xFFEF4444),
-    this.data = const [],
-    this.text = '',
+  const BilsemQuestion({
+    required this.id,
+    required this.topicId,
+    required this.kind,
+    required this.prompt,
+    required this.hint,
+    required this.explanation,
+    required this.optionLabels,
+    required this.correctIndex,
+    required this.payload,
+    required this.optionPayloads,
+    this.isMemoryQuestion = false,
   });
 }
 
-class QuizQuestion {
+class AnswerRecord {
+  final int index;
   final String topicId;
-  final MainGroup group;
   final String prompt;
-  final int difficulty;
-  final VisualSpec? questionVisual;
-  final VisualSpec? referenceVisual;
-  final List<VisualSpec> options;
-  final int correctIndex;
   final String explanation;
-  final bool isMemory;
+  final int? selectedIndex;
+  final int correctIndex;
+  final int elapsedSeconds;
 
-  const QuizQuestion({
+  const AnswerRecord({
+    required this.index,
     required this.topicId,
-    required this.group,
     required this.prompt,
-    required this.difficulty,
-    this.questionVisual,
-    this.referenceVisual,
-    required this.options,
-    required this.correctIndex,
     required this.explanation,
-    this.isMemory = false,
+    required this.selectedIndex,
+    required this.correctIndex,
+    required this.elapsedSeconds,
+  });
+
+  bool get isCorrect => selectedIndex == correctIndex;
+  bool get isBlank => selectedIndex == null;
+
+  String get selectedLetter =>
+      selectedIndex == null ? '-' : String.fromCharCode(65 + selectedIndex!);
+  String get correctLetter => String.fromCharCode(65 + correctIndex);
+}
+
+class ExamHistoryEntry {
+  final String title;
+  final int correct;
+  final int total;
+  final int durationSeconds;
+  final String dateIso;
+
+  const ExamHistoryEntry({
+    required this.title,
+    required this.correct,
+    required this.total,
+    required this.durationSeconds,
+    required this.dateIso,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'correct': correct,
+        'total': total,
+        'durationSeconds': durationSeconds,
+        'dateIso': dateIso,
+      };
+
+  factory ExamHistoryEntry.fromJson(Map<String, dynamic> j) => ExamHistoryEntry(
+        title: j['title'] ?? 'Deneme',
+        correct: j['correct'] ?? 0,
+        total: j['total'] ?? 20,
+        durationSeconds: j['durationSeconds'] ?? 0,
+        dateIso: j['dateIso'] ?? '',
+      );
+}
+
+class LeaderboardEntry {
+  final String name;
+  final int age;
+  final int dailyXp;
+  final int weeklyXp;
+  final double accuracy;
+  final bool isUser;
+  final String avatarEmoji;
+
+  const LeaderboardEntry({
+    required this.name,
+    required this.age,
+    required this.dailyXp,
+    required this.weeklyXp,
+    required this.accuracy,
+    required this.isUser,
+    required this.avatarEmoji,
   });
 }
 
 class ProgressManager extends ChangeNotifier {
-  String playerName = '';
-  int xp = 0;
-  int grade = 2;
-  int totalSolved = 0;
+  static const _kUserName = 'bilsemgo_user_name';
+  static const _kAvatar = 'bilsemgo_avatar';
+  static const _kDailyDate = 'bilsemgo_daily_date';
+  static const _kDailyCount = 'bilsemgo_daily_count';
+  static const _kDailyGeneralDone = 'bilsemgo_daily_general_done';
+  static const _kDailyXp = 'bilsemgo_daily_xp';
+  static const _kWeeklyXp = 'bilsemgo_weekly_xp';
+  static const _kTotalXp = 'bilsemgo_total_xp';
+  static const _kTrophies = 'bilsemgo_trophies';
+  static const _kTotalCorrect = 'bilsemgo_total_correct';
+  static const _kTotalAnswered = 'bilsemgo_total_answered';
+  static const _kTotalSeconds = 'bilsemgo_total_seconds';
+  static const _kTopicCorrect = 'bilsemgo_topic_correct';
+  static const _kTopicTotal = 'bilsemgo_topic_total';
+  static const _kSeenIds = 'bilsemgo_seen_ids';
+  static const _kHistory = 'bilsemgo_history';
+
+  String userName = 'Kaşif';
+  String avatarEmoji = '🦉';
+  String _dailyDate = '';
+  int dailyCount = 0;
+  bool dailyGeneralDone = false;
+  int dailyXp = 0;
+  int weeklyXp = 0;
+  int totalXp = 0;
+  int trophies = 0;
   int totalCorrect = 0;
-  int dailyMissionSolved = 0;
-  bool dailyExamDone = false;
-  int bestSpeedScore = 0;
-  int streak = 1;
-  String lastDate = '';
-  Map<String, int> groupSolved = {};
-  Map<String, int> groupCorrect = {};
-  Map<String, int> topicSolved = {};
-  List<String> mistakeTopicIds = [];
+  int totalAnswered = 0;
+  int totalSeconds = 0;
 
-  int get level => (xp ~/ 100) + 1;
-  int get xpInCurrentLevel => xp % 100;
-  bool get hasPlayerName => playerName.trim().isNotEmpty;
-  bool get isDailyMissionLocked => dailyMissionSolved >= 20;
+  Map<String, int> topicCorrect = {};
+  Map<String, int> topicTotal = {};
+  Set<String> seenQuestionIds = {};
+  List<ExamHistoryEntry> history = [];
 
-  MainGroup get weakestGroup {
-    MainGroup weakest = MainGroup.visual;
-    double lowestRatio = 2.0;
-    for (final g in MainGroup.values) {
-      final s = groupSolved[g.name] ?? 0;
-      final c = groupCorrect[g.name] ?? 0;
-      final ratio = s == 0 ? 0.5 : (c / s);
-      if (ratio < lowestRatio) {
-        lowestRatio = ratio;
-        weakest = g;
-      }
-    }
-    return weakest;
+  static const int dailyGoal = 20;
+
+  static const List<String> _botNames = [
+    'Zeynep K.', 'Mert A.', 'Efe T.', 'Defne Y.', 'Kaan D.', 'Elif S.',
+    'Aras B.', 'Mira Ç.', 'Deniz Ö.', 'Ada N.', 'Yiğit K.', 'Masal E.',
+    'Emir H.', 'Lina G.', 'Kerem P.', 'Eylül R.', 'Bora V.', 'Azra Z.',
+    'Can M.', 'Duru L.', 'Umut C.', 'Nehir İ.', 'Alp Ş.', 'İpek U.',
+    'Rüzgar T.', 'Melis A.', 'Tuna K.', 'Ceren B.', 'Toprak Y.', 'Ece D.',
+    'Kuzey S.', 'Selen Ö.', 'Doruk N.', 'Asya E.',
+  ];
+
+  static const List<String> _botEmojis = [
+    '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐧', '🐰', '🦄', '🐝', '🐢', '🐙',
+  ];
+
+  String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    playerName = prefs.getString('playerName') ?? '';
-    xp = prefs.getInt('xp') ?? 0;
-    grade = prefs.getInt('grade') ?? 2;
-    totalSolved = prefs.getInt('totalSolved') ?? 0;
-    totalCorrect = prefs.getInt('totalCorrect') ?? 0;
-    dailyMissionSolved = prefs.getInt('dailyMissionSolved') ?? 0;
-    dailyExamDone = prefs.getBool('dailyExamDone') ?? false;
-    bestSpeedScore = prefs.getInt('bestSpeedScore') ?? 0;
-    streak = prefs.getInt('streak') ?? 1;
-    lastDate = prefs.getString('lastDate') ?? '';
-    mistakeTopicIds = prefs.getStringList('mistakeTopicIds') ?? [];
+    userName = prefs.getString(_kUserName) ?? 'Kaşif';
+    avatarEmoji = prefs.getString(_kAvatar) ?? '🦉';
+    _dailyDate = prefs.getString(_kDailyDate) ?? _todayKey();
+    dailyCount = prefs.getInt(_kDailyCount) ?? 0;
+    dailyGeneralDone = prefs.getBool(_kDailyGeneralDone) ?? false;
+    dailyXp = prefs.getInt(_kDailyXp) ?? 0;
+    weeklyXp = prefs.getInt(_kWeeklyXp) ?? 0;
+    totalXp = prefs.getInt(_kTotalXp) ?? 0;
+    trophies = prefs.getInt(_kTrophies) ?? 0;
+    totalCorrect = prefs.getInt(_kTotalCorrect) ?? 0;
+    totalAnswered = prefs.getInt(_kTotalAnswered) ?? 0;
+    totalSeconds = prefs.getInt(_kTotalSeconds) ?? 0;
 
-    final today = _todayKey();
-    if (lastDate != today) {
-      dailyMissionSolved = 0;
-      dailyExamDone = false;
-      if (lastDate.isNotEmpty) streak += 1;
-      lastDate = today;
-      await _save();
+    if (_dailyDate != _todayKey()) {
+      _dailyDate = _todayKey();
+      dailyCount = 0;
+      dailyGeneralDone = false;
+      dailyXp = 0;
+      await prefs.setString(_kDailyDate, _dailyDate);
+      await prefs.setInt(_kDailyCount, 0);
+      await prefs.setBool(_kDailyGeneralDone, false);
+      await prefs.setInt(_kDailyXp, 0);
     }
 
-    for (final g in MainGroup.values) {
-      groupSolved[g.name] = prefs.getInt('gs_${g.name}') ?? 0;
-      groupCorrect[g.name] = prefs.getInt('gc_${g.name}') ?? 0;
-    }
-    for (final t in kAllTopics) {
-      topicSolved[t.id] = prefs.getInt('ts_${t.id}') ?? 0;
-    }
+    topicCorrect = _decodeIntMap(prefs.getString(_kTopicCorrect));
+    topicTotal = _decodeIntMap(prefs.getString(_kTopicTotal));
+    seenQuestionIds = (prefs.getStringList(_kSeenIds) ?? []).toSet();
+
+    final histRaw = prefs.getStringList(_kHistory) ?? [];
+    history = histRaw
+        .map((e) => ExamHistoryEntry.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .toList();
     notifyListeners();
   }
 
-  String _todayKey() {
+  Map<String, int> _decodeIntMap(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    final map = jsonDecode(raw) as Map<String, dynamic>;
+    return map.map((k, v) => MapEntry(k, (v as num).toInt()));
+  }
+
+  bool get isDailyLocked => dailyCount >= dailyGoal;
+
+  Duration timeUntilMidnight() {
     final now = DateTime.now();
-    return '${now.year}-${now.month}-${now.day}';
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return tomorrow.difference(now);
   }
 
-  Future<void> setPlayerName(String name) async {
-    final clean = name.trim();
-    if (clean.isEmpty) return;
-    playerName = clean;
-    await _save();
+  Future<void> setProfile(String name, String emoji) async {
+    userName = name.trim().isEmpty ? 'Kaşif' : name.trim();
+    avatarEmoji = emoji;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kUserName, userName);
+    await prefs.setString(_kAvatar, avatarEmoji);
     notifyListeners();
   }
 
-  Future<void> setGrade(int newGrade) async {
-    grade = newGrade;
-    await _save();
-    notifyListeners();
+  Future<void> markQuestionsSeen(Iterable<String> ids) async {
+    seenQuestionIds.addAll(ids);
+    if (seenQuestionIds.length > 500) {
+      seenQuestionIds = seenQuestionIds.skip(seenQuestionIds.length - 500).toSet();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kSeenIds, seenQuestionIds.toList());
   }
 
-  Future<void> recordAnswer({
-    required String topicId,
-    required MainGroup group,
-    required bool isCorrect,
-    required bool isDailyMission,
-    bool isMistakeReview = false,
+  Future<void> recordSessionResult({
+    required String title,
+    required List<AnswerRecord> records,
+    required bool isExam,
+    required bool isDailyGeneral,
   }) async {
-    totalSolved += 1;
-    groupSolved[group.name] = (groupSolved[group.name] ?? 0) + 1;
-    topicSolved[topicId] = (topicSolved[topicId] ?? 0) + 1;
+    final correct = records.where((r) => r.isCorrect).length;
+    final total = records.length;
+    final elapsed = records.fold<int>(0, (sum, r) => sum + r.elapsedSeconds);
+    final earnedXp = correct * 15 + (total > 0 && correct / total >= 0.7 ? 40 : 10);
+    final earnedTrophies = isExam ? (correct * 3 + (correct / max(1, total) >= 0.8 ? 25 : 0)) : correct;
 
-    if (isCorrect) {
-      totalCorrect += 1;
-      xp += 15;
-      groupCorrect[group.name] = (groupCorrect[group.name] ?? 0) + 1;
-      if (isMistakeReview) mistakeTopicIds.remove(topicId);
-    } else {
-      xp += 3;
-      if (mistakeTopicIds.length < 30) mistakeTopicIds.add(topicId);
+    totalCorrect += correct;
+    totalAnswered += total;
+    totalSeconds += elapsed;
+    totalXp += earnedXp;
+    weeklyXp += earnedXp;
+    trophies += earnedTrophies;
+
+    if (_dailyDate != _todayKey()) {
+      _dailyDate = _todayKey();
+      dailyCount = 0;
+      dailyGeneralDone = false;
+      dailyXp = 0;
+    }
+    dailyCount += total;
+    dailyXp += earnedXp;
+    if (isDailyGeneral) {
+      dailyGeneralDone = true;
     }
 
-    if (isDailyMission && dailyMissionSolved < 20) dailyMissionSolved += 1;
-    await _save();
-    notifyListeners();
-  }
+    for (final r in records) {
+      topicTotal[r.topicId] = (topicTotal[r.topicId] ?? 0) + 1;
+      if (r.isCorrect) {
+        topicCorrect[r.topicId] = (topicCorrect[r.topicId] ?? 0) + 1;
+      }
+    }
 
-  Future<void> markDailyExamDone() async {
-    dailyExamDone = true;
-    xp += 40;
-    await _save();
-    notifyListeners();
-  }
+    if (isExam) {
+      history.insert(
+        0,
+        ExamHistoryEntry(
+          title: title,
+          correct: correct,
+          total: total,
+          durationSeconds: elapsed,
+          dateIso: DateTime.now().toIso8601String(),
+        ),
+      );
+      if (history.length > 25) history = history.sublist(0, 25);
+    }
 
-  Future<void> updateSpeedScore(int score) async {
-    if (score > bestSpeedScore) bestSpeedScore = score;
-    xp += score * 5;
-    await _save();
-    notifyListeners();
-  }
-
-  Future<void> resetAll() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedName = playerName;
-    await prefs.clear();
-    playerName = savedName;
-    xp = 0;
-    totalSolved = 0;
+    await prefs.setString(_kDailyDate, _dailyDate);
+    await prefs.setInt(_kDailyCount, dailyCount);
+    await prefs.setBool(_kDailyGeneralDone, dailyGeneralDone);
+    await prefs.setInt(_kDailyXp, dailyXp);
+    await prefs.setInt(_kWeeklyXp, weeklyXp);
+    await prefs.setInt(_kTotalXp, totalXp);
+    await prefs.setInt(_kTrophies, trophies);
+    await prefs.setInt(_kTotalCorrect, totalCorrect);
+    await prefs.setInt(_kTotalAnswered, totalAnswered);
+    await prefs.setInt(_kTotalSeconds, totalSeconds);
+    await prefs.setString(_kTopicCorrect, jsonEncode(topicCorrect));
+    await prefs.setString(_kTopicTotal, jsonEncode(topicTotal));
+    await prefs.setStringList(
+      _kHistory,
+      history.map((e) => jsonEncode(e.toJson())).toList(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> resetProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in [
+      _kDailyCount, _kDailyGeneralDone, _kDailyXp, _kWeeklyXp, _kTotalXp,
+      _kTrophies, _kTotalCorrect, _kTotalAnswered, _kTotalSeconds,
+      _kTopicCorrect, _kTopicTotal, _kSeenIds, _kHistory,
+    ]) {
+      await prefs.remove(k);
+    }
+    dailyCount = 0;
+    dailyGeneralDone = false;
+    dailyXp = 0;
+    weeklyXp = 0;
+    totalXp = 0;
+    trophies = 0;
     totalCorrect = 0;
-    dailyMissionSolved = 0;
-    dailyExamDone = false;
-    bestSpeedScore = 0;
-    streak = 1;
-    lastDate = _todayKey();
-    groupSolved.clear();
-    groupCorrect.clear();
-    topicSolved.clear();
-    mistakeTopicIds.clear();
-    await _save();
+    totalAnswered = 0;
+    totalSeconds = 0;
+    topicCorrect = {};
+    topicTotal = {};
+    seenQuestionIds = {};
+    history = [];
     notifyListeners();
   }
 
-  Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('playerName', playerName);
-    await prefs.setInt('xp', xp);
-    await prefs.setInt('grade', grade);
-    await prefs.setInt('totalSolved', totalSolved);
-    await prefs.setInt('totalCorrect', totalCorrect);
-    await prefs.setInt('dailyMissionSolved', dailyMissionSolved);
-    await prefs.setBool('dailyExamDone', dailyExamDone);
-    await prefs.setInt('bestSpeedScore', bestSpeedScore);
-    await prefs.setInt('streak', streak);
-    await prefs.setString('lastDate', lastDate);
-    await prefs.setStringList('mistakeTopicIds', mistakeTopicIds);
-    for (final g in MainGroup.values) {
-      await prefs.setInt('gs_${g.name}', groupSolved[g.name] ?? 0);
-      await prefs.setInt('gc_${g.name}', groupCorrect[g.name] ?? 0);
+  double topicAccuracy(String topicId) {
+    final t = topicTotal[topicId] ?? 0;
+    if (t == 0) return 0;
+    return (topicCorrect[topicId] ?? 0) / t;
+  }
+
+  double get overallAccuracy =>
+      totalAnswered == 0 ? 0 : totalCorrect / totalAnswered;
+
+  double get avgSecondsPerQuestion =>
+      totalAnswered == 0 ? 0 : totalSeconds / totalAnswered;
+
+  List<LeaderboardEntry> buildLeaderboard({required bool weekly}) {
+    final now = DateTime.now();
+    final daySeed = now.year * 10000 + now.month * 100 + now.day;
+    final weekSeed = (now.difference(DateTime(now.year, 1, 1)).inDays ~/ 7) + now.year * 100;
+    final rand = Random(weekly ? weekSeed : daySeed);
+
+    final entries = <LeaderboardEntry>[];
+    for (int i = 0; i < _botNames.length; i++) {
+      // 6-7 yaş standart ortalama: %52 - %76 doğruluk, orta seviye XP
+      final acc = 0.52 + rand.nextDouble() * 0.24;
+      final baseDaily = 60 + rand.nextInt(270);
+      final baseWeekly = baseDaily * (2 + rand.nextInt(4)) + rand.nextInt(280);
+      entries.add(
+        LeaderboardEntry(
+          name: _botNames[i],
+          age: 6 + (i % 2),
+          dailyXp: baseDaily,
+          weeklyXp: baseWeekly,
+          accuracy: acc,
+          isUser: false,
+          avatarEmoji: _botEmojis[i % _botEmojis.length],
+        ),
+      );
     }
-    for (final t in kAllTopics) {
-      await prefs.setInt('ts_${t.id}', topicSolved[t.id] ?? 0);
-    }
+
+    entries.add(
+      LeaderboardEntry(
+        name: '$userName (Sen)',
+        age: 7,
+        dailyXp: dailyXp,
+        weeklyXp: weeklyXp,
+        accuracy: totalAnswered == 0 ? 0.65 : overallAccuracy,
+        isUser: true,
+        avatarEmoji: avatarEmoji,
+      ),
+    );
+
+    entries.sort((a, b) => weekly
+        ? b.weeklyXp.compareTo(a.weeklyXp)
+        : b.dailyXp.compareTo(a.dailyXp));
+    return entries;
   }
 }
