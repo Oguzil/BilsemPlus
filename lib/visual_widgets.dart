@@ -12,6 +12,13 @@ class QuestionVisualCard extends StatelessWidget {
     this.hideMemoryContent = false,
   });
 
+  static const _motifIcons = [
+    Icons.diamond_rounded,
+    Icons.star_rounded,
+    Icons.circle,
+    Icons.favorite_rounded,
+  ];
+
   @override
   Widget build(BuildContext context) {
     if (question.isMemoryQuestion && hideMemoryContent) {
@@ -44,11 +51,7 @@ class QuestionVisualCard extends StatelessWidget {
           children: [
             const Text('Yandan Görünüm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6D28D9))),
             const SizedBox(height: 4),
-            SizedBox(
-              width: 170,
-              height: 145,
-              child: CustomPaint(painter: RingTowerSidePainter(rings: rings)),
-            ),
+            SizedBox(width: 170, height: 145, child: CustomPaint(painter: RingTowerSidePainter(rings: rings))),
           ],
         );
 
@@ -64,15 +67,21 @@ class QuestionVisualCard extends StatelessWidget {
                 Text('Üstten Bak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6D28D9))),
               ],
             ),
-            SizedBox(
-              width: 190,
-              height: 155,
-              child: CustomPaint(painter: IsoCubeBlockPainter(grid: grid)),
-            ),
+            SizedBox(width: 190, height: 155, child: CustomPaint(painter: IsoCubeBlockPainter(grid: grid))),
           ],
         );
 
+      case QuestionKind.cubeCount:
+        final heights = (question.payload['heights'] as List).cast<int>();
+        final color = Color(question.payload['color'] as int? ?? 0xFF38BDF8);
+        return SizedBox(
+          width: 190,
+          height: 160,
+          child: CustomPaint(painter: CubeStackCountPainter(heights: heights, baseColor: color)),
+        );
+
       case QuestionKind.shadowLayers:
+        final scene = question.payload['scene'] as int? ?? 0;
         final colors = (question.payload['colors'] as List).cast<int>();
         final mask = (question.payload['mask'] as List).cast<int>();
         return Container(
@@ -83,22 +92,23 @@ class QuestionVisualCard extends StatelessWidget {
             border: Border.all(color: const Color(0xFF0F172A), width: 1.5),
           ),
           child: SizedBox(
-            width: 240,
-            height: 135,
-            child: CustomPaint(painter: ShadowTubesPainter(colors: colors, mask: mask, isShadow: false)),
+            width: 230,
+            height: 140,
+            child: CustomPaint(painter: ShadowScenePainter(scene: scene, colors: colors, mask: mask, isShadow: false)),
           ),
         );
 
       case QuestionKind.paperFold:
         final foldDir = question.payload['foldDir'] as int? ?? 0;
         final holePos = question.payload['holePos'] as int? ?? 0;
+        final holeShape = question.payload['holeShape'] as int? ?? 1;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             SizedBox(
               width: 112,
               height: 112,
-              child: CustomPaint(painter: PaperFoldInstructionPainter(foldDir: foldDir, holePos: holePos)),
+              child: CustomPaint(painter: PaperFoldInstructionPainter(foldDir: foldDir, holePos: holePos, holeShape: holeShape)),
             ),
             const Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 24),
             Container(
@@ -115,6 +125,39 @@ class QuestionVisualCard extends StatelessWidget {
           ],
         );
 
+      case QuestionKind.mirrorSymmetry:
+        final cells = (question.payload['cells'] as List).cast<int>();
+        final vertical = question.payload['vertical'] as bool? ?? true;
+        final color = Color(question.payload['color'] as int? ?? 0xFF7C3AED);
+        final gridWidget = SizedBox(width: 96, height: 96, child: CustomPaint(painter: Grid3x3CellsPainter(cells: cells, color: color)));
+        final qBox = Container(
+          width: 96,
+          height: 96,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDE9FE),
+            border: Border.all(color: const Color(0xFF7C3AED), width: 2),
+          ),
+          child: const Text('?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+        );
+        if (vertical) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              gridWidget,
+              Container(width: 4, height: 108, margin: const EdgeInsets.symmetric(horizontal: 14), color: const Color(0xFFEA580C)),
+              qBox,
+            ],
+          );
+        }
+        return Column(
+          children: [
+            gridWidget,
+            Container(height: 4, width: 116, margin: const EdgeInsets.symmetric(vertical: 10), color: const Color(0xFFEA580C)),
+            qBox,
+          ],
+        );
+
       case QuestionKind.memoryGrid:
         final gridSize = question.payload['gridSize'] as int? ?? 4;
         final useTriangles = question.payload['useTriangles'] as bool? ?? false;
@@ -124,14 +167,7 @@ class QuestionVisualCard extends StatelessWidget {
           child: SizedBox(
             width: 162,
             height: 162,
-            child: CustomPaint(
-              painter: MemoryGridPainter(
-                gridSize: gridSize,
-                useTriangles: useTriangles,
-                cells: cells,
-                corners: corners,
-              ),
-            ),
+            child: CustomPaint(painter: MemoryGridPainter(gridSize: gridSize, useTriangles: useTriangles, cells: cells, corners: corners)),
           ),
         );
 
@@ -144,11 +180,7 @@ class QuestionVisualCard extends StatelessWidget {
             height: 168,
             child: GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
-              ),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: 6),
               itemCount: 9,
               itemBuilder: (_, i) {
                 if (i == 8) {
@@ -169,7 +201,7 @@ class QuestionVisualCard extends StatelessWidget {
         );
 
       case QuestionKind.matrixOverlay:
-        final rows = (question.payload['rows'] as List);
+        final rows = question.payload['rows'] as List;
         return Center(
           child: SizedBox(
             width: 174,
@@ -207,28 +239,28 @@ class QuestionVisualCard extends StatelessWidget {
 
       case QuestionKind.oddOneOut:
         final items = question.payload['items'] as List;
+        final mode = question.payload['mode'] as int? ?? 0;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: items
-              .map(
-                (it) => Container(
-                  width: 66,
-                  height: 66,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFC4B5FD), width: 1.5),
-                  ),
-                  child: CustomPaint(
-                    painter: InnerOuterShapePainter(
-                      outer: it['outer'] as int,
-                      inner: it['inner'] as int,
-                      innerColor: Color(it['color'] as int),
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
+          children: items.map((raw) {
+            final it = raw as Map<String, dynamic>;
+            return Container(
+              width: 66,
+              height: 66,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFC4B5FD), width: 1.5),
+              ),
+              child: CustomPaint(
+                painter: mode == 0
+                    ? InnerOuterShapePainter(outer: it['outer'] as int, inner: it['inner'] as int, innerColor: Color(it['color'] as int))
+                    : (mode == 1
+                        ? ShapeCountPainter(count: it['count'] as int, shape: it['shape'] as int, color: Color(it['color'] as int))
+                        : ArrowDirectionPainter(deg: it['deg'] as int, color: Color(it['color'] as int))),
+              ),
+            );
+          }).toList(),
         );
 
       case QuestionKind.arrowRotation:
@@ -274,10 +306,7 @@ class QuestionVisualCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _FrameBox(shape: topShape, color: topColor, framed: removeFrame),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14),
-                  child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28),
-                ),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28)),
                 _FrameBox(shape: topShape, color: topColor, framed: !removeFrame),
               ],
             ),
@@ -286,10 +315,7 @@ class QuestionVisualCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _FrameBox(shape: botShape, color: botColor, framed: removeFrame),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14),
-                  child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28),
-                ),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28)),
                 Container(
                   width: 78,
                   height: 58,
@@ -323,9 +349,7 @@ class QuestionVisualCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFC4B5FD), width: 2),
               ),
-              child: CustomPaint(
-                painter: RotatingLShapePainter(shapeType: shapeType, deg: startDeg, color: startColor),
-              ),
+              child: CustomPaint(painter: RotatingLShapePainter(shapeType: shapeType, deg: startDeg, color: startColor)),
             ),
             const SizedBox(width: 12),
             Column(
@@ -334,10 +358,7 @@ class QuestionVisualCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
-                  child: Text(
-                    '+$addDeg° • $targetColorName',
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF5B21B6)),
-                  ),
+                  child: Text('+$addDeg° • $targetColorName', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF5B21B6))),
                 ),
               ],
             ),
@@ -360,6 +381,8 @@ class QuestionVisualCard extends StatelessWidget {
       case QuestionKind.patternCompletion:
         final fullBg = (question.payload['fullBg'] as List).cast<int>();
         final fullIc = (question.payload['fullIc'] as List).cast<int>();
+        final motif = question.payload['motif'] as int? ?? 0;
+        final iconData = _motifIcons[motif % _motifIcons.length];
         return Center(
           child: SizedBox(
             width: 172,
@@ -372,11 +395,8 @@ class QuestionVisualCard extends StatelessWidget {
                   itemCount: 16,
                   itemBuilder: (_, i) => Container(
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Color(fullBg[i]),
-                      border: Border.all(color: Colors.white, width: 0.6),
-                    ),
-                    child: Icon(Icons.diamond_rounded, color: Color(fullIc[i]), size: 18),
+                    decoration: BoxDecoration(color: Color(fullBg[i]), border: Border.all(color: Colors.white, width: 0.6)),
+                    child: Icon(iconData, color: Color(fullIc[i]), size: 18),
                   ),
                 ),
                 Positioned(
@@ -386,15 +406,23 @@ class QuestionVisualCard extends StatelessWidget {
                   height: 86,
                   child: Container(
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F3FF),
-                      border: Border.all(color: const Color(0xFF7C3AED), width: 3),
-                    ),
+                    decoration: BoxDecoration(color: const Color(0xFFF5F3FF), border: Border.all(color: const Color(0xFF7C3AED), width: 3)),
                     child: const Text('?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
                   ),
                 ),
               ],
             ),
+          ),
+        );
+
+      case QuestionKind.partWhole:
+        final cells = (question.payload['cells'] as List).cast<int>();
+        final color = Color(question.payload['color'] as int? ?? 0xFF7C3AED);
+        return Center(
+          child: SizedBox(
+            width: 120,
+            height: 120,
+            child: CustomPaint(painter: Grid3x3CellsPainter(cells: cells, color: color)),
           ),
         );
 
@@ -412,11 +440,7 @@ class QuestionVisualCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFDDD6FE)),
                   ),
-                  child: Text(
-                    line,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF3B0764)),
-                  ),
+                  child: Text(line, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF3B0764))),
                 ),
               )
               .toList(),
@@ -511,11 +535,12 @@ class OptionVisualContent extends StatelessWidget {
         final grid = (p['grid'] as List).cast<int>();
         return SizedBox(width: 76, height: 76, child: CustomPaint(painter: CubeGridPainter(grid: grid)));
       case QuestionKind.shadowLayers:
+        final scene = p['scene'] as int? ?? 0;
         final mask = (p['mask'] as List).cast<int>();
         return Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(border: Border.all(color: const Color(0xFF94A3B8))),
-          child: SizedBox(width: 96, height: 68, child: CustomPaint(painter: ShadowTubesPainter(mask: mask, isShadow: true))),
+          child: SizedBox(width: 96, height: 68, child: CustomPaint(painter: ShadowScenePainter(scene: scene, mask: mask, isShadow: true))),
         );
       case QuestionKind.memoryGrid:
         return SizedBox(
@@ -532,7 +557,15 @@ class OptionVisualContent extends StatelessWidget {
         );
       case QuestionKind.paperFold:
         final holes = (p['holes'] as List).cast<int>();
-        return SizedBox(width: 78, height: 78, child: CustomPaint(painter: PaperHolesPainter(holes: holes)));
+        final holeShape = p['holeShape'] as int? ?? 1;
+        return SizedBox(width: 78, height: 78, child: CustomPaint(painter: PaperHolesPainter(holes: holes, holeShape: holeShape)));
+      case QuestionKind.mirrorSymmetry:
+      case QuestionKind.partWhole:
+        return SizedBox(
+          width: 78,
+          height: 78,
+          child: CustomPaint(painter: Grid3x3CellsPainter(cells: (p['cells'] as List).cast<int>(), color: Color(p['color'] as int))),
+        );
       case QuestionKind.matrix3x3:
         final sub = (p['sub'] as List).cast<int>();
         return SizedBox(width: 72, height: 72, child: SubGrid2x2(sub: sub, color: Color(p['color'] as int)));
@@ -550,15 +583,16 @@ class OptionVisualContent extends StatelessWidget {
           ),
         );
       case QuestionKind.oddOneOut:
+        final mode = p['mode'] as int? ?? 0;
         return SizedBox(
           width: 78,
           height: 78,
           child: CustomPaint(
-            painter: InnerOuterShapePainter(
-              outer: p['outer'] as int,
-              inner: p['inner'] as int,
-              innerColor: Color(p['color'] as int),
-            ),
+            painter: mode == 0
+                ? InnerOuterShapePainter(outer: p['outer'] as int, inner: p['inner'] as int, innerColor: Color(p['color'] as int))
+                : (mode == 1
+                    ? ShapeCountPainter(count: p['count'] as int, shape: p['shape'] as int, color: Color(p['color'] as int))
+                    : ArrowDirectionPainter(deg: p['deg'] as int, color: Color(p['color'] as int))),
           ),
         );
       case QuestionKind.arrowRotation:
@@ -568,11 +602,7 @@ class OptionVisualContent extends StatelessWidget {
           width: 78,
           height: 78,
           child: CustomPaint(
-            painter: FrameShapePainter(
-              shape: p['shape'] as int,
-              color: Color(p['color'] as int),
-              framed: p['framed'] as bool,
-            ),
+            painter: FrameShapePainter(shape: p['shape'] as int, color: Color(p['color'] as int), framed: p['framed'] as bool),
           ),
         );
       case QuestionKind.shapeRotationRule:
@@ -580,11 +610,7 @@ class OptionVisualContent extends StatelessWidget {
           width: 82,
           height: 82,
           child: CustomPaint(
-            painter: RotatingLShapePainter(
-              shapeType: p['shapeType'] as int,
-              deg: p['deg'] as int,
-              color: Color(p['color'] as int),
-            ),
+            painter: RotatingLShapePainter(shapeType: p['shapeType'] as int, deg: p['deg'] as int, color: Color(p['color'] as int)),
           ),
         );
       case QuestionKind.cubeFace:
@@ -599,6 +625,8 @@ class OptionVisualContent extends StatelessWidget {
         );
       case QuestionKind.patternCompletion:
         final cells = (p['cells'] as List).map((e) => (e as List).cast<int>()).toList();
+        final motif = p['motif'] as int? ?? 0;
+        final iconData = QuestionVisualCard._motifIcons[motif % QuestionVisualCard._motifIcons.length];
         return SizedBox(
           width: 78,
           height: 78,
@@ -609,10 +637,11 @@ class OptionVisualContent extends StatelessWidget {
             itemBuilder: (_, i) => Container(
               alignment: Alignment.center,
               color: Color(cells[i][0]),
-              child: Icon(Icons.diamond_rounded, color: Color(cells[i][1]), size: 22),
+              child: Icon(iconData, color: Color(cells[i][1]), size: 22),
             ),
           ),
         );
+      case QuestionKind.cubeCount:
       case QuestionKind.balanceLines:
       case QuestionKind.numberBoxes:
       case QuestionKind.cipherMatch:
