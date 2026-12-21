@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-// 1. Yan Profil Halka Kule (Soru) & Üstten Halka Görünümü (Şıklar)
+// 1. Yan Profil Halka Kule & Üstten Görünüm
 class RingTowerSidePainter extends CustomPainter {
   final List<int> rings;
   RingTowerSidePainter({required this.rings});
@@ -9,32 +9,26 @@ class RingTowerSidePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cx = size.width / 2;
-    // Ahşap taban ve çubuk
-    final pegPaint = Paint()..color = const Color(0xFFB45309);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(cx - 7, 14, 14, size.height - 26), const Radius.circular(6)),
-      pegPaint,
+      RRect.fromRectAndRadius(Rect.fromLTWH(cx - 7, 12, 14, size.height - 24), const Radius.circular(6)),
+      Paint()..color = const Color(0xFFB45309),
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(16, size.height - 18, size.width - 32, 12), const Radius.circular(6)),
+      RRect.fromRectAndRadius(Rect.fromLTWH(14, size.height - 16, size.width - 28, 12), const Radius.circular(6)),
       Paint()..color = const Color(0xFF92400E),
     );
 
     final count = rings.length;
-    final ringH = (size.height - 46) / count;
+    final ringH = (size.height - 40) / count;
     for (int i = 0; i < count; i++) {
-      // i = 0 en alt (en geniş)
-      final w = (size.width - 28) * (1 - i * 0.19);
-      final bottomY = size.height - 20 - i * ringH;
-      final rect = Rect.fromLTWH(cx - w / 2, bottomY - ringH + 3, w, ringH - 4);
+      final w = (size.width - 24) * (1 - i * (0.65 / count));
+      final bottomY = size.height - 18 - i * ringH;
+      final rect = Rect.fromLTWH(cx - w / 2, bottomY - ringH + 2, w, ringH - 3);
       final rrect = RRect.fromRectAndRadius(rect, Radius.circular(ringH / 2));
       canvas.drawRRect(rrect, Paint()..color = Color(rings[i]));
       canvas.drawRRect(
         rrect,
-        Paint()
-          ..color = const Color(0xFF1E1B4B)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6,
+        Paint()..color = const Color(0xFF1E1B4B)..style = PaintingStyle.stroke..strokeWidth = 1.5,
       );
     }
   }
@@ -52,36 +46,87 @@ class RingTowerTopPainter extends CustomPainter {
     final c = Offset(size.width / 2, size.height / 2);
     final maxR = min(size.width, size.height) * 0.46;
     for (int i = 0; i < rings.length; i++) {
-      final r = maxR * (1 - i * 0.21);
+      final r = maxR * (1 - i * (0.72 / rings.length));
       canvas.drawCircle(c, r, Paint()..color = Color(rings[i]));
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
+      canvas.drawCircle(c, r, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 1.4);
     }
-    canvas.drawCircle(c, maxR * 0.13, Paint()..color = const Color(0xFF78350F));
+    canvas.drawCircle(c, maxR * 0.12, Paint()..color = const Color(0xFF78350F));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// 2. Gölge Eşleştirme (Renkli-Beyaz Katmanlı Tüpler)
-class ShadowTubesPainter extends CustomPainter {
+// 2. YENİ: 3D Küp Sayma Painter (3x3 taban, 1-3 kat)
+class CubeStackCountPainter extends CustomPainter {
+  final List<int> heights;
+  final Color baseColor;
+  CubeStackCountPainter({required this.heights, required this.baseColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final topC = baseColor;
+    final leftC = Color.lerp(baseColor, Colors.black, 0.22)!;
+    final rightC = Color.lerp(baseColor, Colors.black, 0.40)!;
+    final stroke = Paint()..color = const Color(0xFF1E1B4B)..style = PaintingStyle.stroke..strokeWidth = 1.2;
+
+    const dx = 18.0, dy = 10.0, h = 18.0;
+    final originX = size.width / 2;
+    final originY = size.height * 0.56;
+
+    // Arkadan öne çizim (r + c artan sırada)
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        final stack = heights[r * 3 + c];
+        for (int z = 0; z < stack; z++) {
+          final cx = originX + (c - r) * dx;
+          final cy = originY + (c + r) * dy - z * h;
+
+          final topP = Path()
+            ..moveTo(cx, cy - dy)
+            ..lineTo(cx + dx, cy)
+            ..lineTo(cx, cy + dy)
+            ..lineTo(cx - dx, cy)
+            ..close();
+          final leftP = Path()
+            ..moveTo(cx - dx, cy)
+            ..lineTo(cx, cy + dy)
+            ..lineTo(cx, cy + dy + h)
+            ..lineTo(cx - dx, cy + h)
+            ..close();
+          final rightP = Path()
+            ..moveTo(cx + dx, cy)
+            ..lineTo(cx, cy + dy)
+            ..lineTo(cx, cy + dy + h)
+            ..lineTo(cx + dx, cy + h)
+            ..close();
+
+          canvas.drawPath(leftP, Paint()..color = leftC);
+          canvas.drawPath(rightP, Paint()..color = rightC);
+          canvas.drawPath(topP, Paint()..color = topC);
+          canvas.drawPath(topP, stroke);
+          canvas.drawPath(leftP, stroke);
+          canvas.drawPath(rightP, stroke);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+// 3. Çoklu Sahneli Gölge Eşleştirme (0: Tüpler, 1: Roket, 2: Robot, 3: Kale)
+class ShadowScenePainter extends CustomPainter {
+  final int scene;
   final List<int>? colors;
   final List<int> mask;
   final bool isShadow;
 
-  ShadowTubesPainter({this.colors, required this.mask, required this.isShadow});
+  ShadowScenePainter({required this.scene, this.colors, required this.mask, required this.isShadow});
 
   Color _fill(int idx) {
-    if (isShadow) {
-      return mask[idx] == 1 ? const Color(0xFF0F172A) : Colors.white;
-    }
+    if (isShadow) return mask[idx] == 1 ? const Color(0xFF0F172A) : Colors.white;
     return Color(colors![idx]);
   }
 
@@ -92,67 +137,85 @@ class ShadowTubesPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = isShadow ? 1.2 : 1.8;
 
-    // 4 dikey tüp
-    final xs = [0.16, 0.38, 0.62, 0.84];
-    final tubeW = size.width * 0.14;
-    final tubeH = size.height * 0.72;
-    final topY = size.height * 0.14;
-
-    for (int i = 0; i < 4; i++) {
-      final r = Rect.fromLTWH(size.width * xs[i] - tubeW / 2, topY, tubeW, tubeH);
-      final rr = RRect.fromRectAndCorners(
-        r,
-        topLeft: const Radius.circular(6),
-        topRight: const Radius.circular(6),
-        bottomLeft: Radius.circular(tubeW / 2),
-        bottomRight: Radius.circular(tubeW / 2),
-      );
-      canvas.drawRRect(rr, Paint()..color = _fill(i));
+    void drawRectPart(int idx, Rect r, {double rad = 6}) {
+      final rr = RRect.fromRectAndRadius(r, Radius.circular(rad));
+      canvas.drawRRect(rr, Paint()..color = _fill(idx));
       canvas.drawRRect(rr, stroke);
     }
 
-    // 2 yatay tüp (sol ve sağ)
-    final hTubeH = size.height * 0.24;
-    final hTubeY = size.height * 0.36;
-    final leftH = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.13, hTubeY, size.width * 0.36, hTubeH),
-      Radius.circular(hTubeH / 2),
-    );
-    final rightH = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.51, hTubeY, size.width * 0.36, hTubeH),
-      Radius.circular(hTubeH / 2),
-    );
-    canvas.drawRRect(leftH, Paint()..color = _fill(4));
-    canvas.drawRRect(leftH, stroke);
-    canvas.drawRRect(rightH, Paint()..color = _fill(5));
-    canvas.drawRRect(rightH, stroke);
+    void drawCirclePart(int idx, Offset c, double rad) {
+      canvas.drawCircle(c, rad, Paint()..color = _fill(idx));
+      canvas.drawCircle(c, rad, stroke);
+    }
 
-    // 2 daire kapak
-    final capR = hTubeH * 0.38;
-    final c1 = Offset(size.width * 0.21, hTubeY + hTubeH / 2);
-    final c2 = Offset(size.width * 0.79, hTubeY + hTubeH / 2);
-    canvas.drawCircle(c1, capR, Paint()..color = _fill(6));
-    canvas.drawCircle(c1, capR, stroke);
-    canvas.drawCircle(c2, capR, Paint()..color = _fill(7));
-    canvas.drawCircle(c2, capR, stroke);
+    void drawPathPart(int idx, Path p) {
+      canvas.drawPath(p, Paint()..color = _fill(idx));
+      canvas.drawPath(p, stroke);
+    }
+
+    final w = size.width;
+    final h = size.height;
+
+    if (scene == 0) {
+      // Tüpler
+      final xs = [0.16, 0.38, 0.62, 0.84];
+      for (int i = 0; i < 4; i++) {
+        drawRectPart(i, Rect.fromLTWH(w * xs[i] - w * 0.07, h * 0.14, w * 0.14, h * 0.72), rad: 10);
+      }
+      drawRectPart(4, Rect.fromLTWH(w * 0.13, h * 0.36, w * 0.36, h * 0.24), rad: 12);
+      drawRectPart(5, Rect.fromLTWH(w * 0.51, h * 0.36, w * 0.36, h * 0.24), rad: 12);
+      drawCirclePart(6, Offset(w * 0.21, h * 0.48), h * 0.09);
+      drawCirclePart(7, Offset(w * 0.79, h * 0.48), h * 0.09);
+    } else if (scene == 1) {
+      // Roket
+      final nose = Path()..moveTo(w * 0.5, h * 0.06)..lineTo(w * 0.64, h * 0.32)..lineTo(w * 0.36, h * 0.32)..close();
+      drawPathPart(0, nose);
+      drawRectPart(1, Rect.fromLTWH(w * 0.36, h * 0.32, w * 0.28, h * 0.46), rad: 4);
+      final leftFin = Path()..moveTo(w * 0.36, h * 0.50)..lineTo(w * 0.20, h * 0.78)..lineTo(w * 0.36, h * 0.78)..close();
+      final rightFin = Path()..moveTo(w * 0.64, h * 0.50)..lineTo(w * 0.80, h * 0.78)..lineTo(w * 0.64, h * 0.78)..close();
+      drawPathPart(2, leftFin);
+      drawPathPart(3, rightFin);
+      drawCirclePart(4, Offset(w * 0.50, h * 0.46), h * 0.09);
+      drawCirclePart(5, Offset(w * 0.50, h * 0.66), h * 0.07);
+      drawRectPart(6, Rect.fromLTWH(w * 0.40, h * 0.78, w * 0.08, h * 0.15), rad: 4);
+      drawRectPart(7, Rect.fromLTWH(w * 0.52, h * 0.78, w * 0.08, h * 0.15), rad: 4);
+    } else if (scene == 2) {
+      // Robot
+      drawRectPart(0, Rect.fromLTWH(w * 0.34, h * 0.10, w * 0.32, h * 0.26), rad: 8);
+      drawCirclePart(1, Offset(w * 0.43, h * 0.22), h * 0.05);
+      drawCirclePart(2, Offset(w * 0.57, h * 0.22), h * 0.05);
+      drawRectPart(3, Rect.fromLTWH(w * 0.30, h * 0.38, w * 0.40, h * 0.36), rad: 8);
+      drawRectPart(4, Rect.fromLTWH(w * 0.16, h * 0.42, w * 0.12, h * 0.28), rad: 6);
+      drawRectPart(5, Rect.fromLTWH(w * 0.72, h * 0.42, w * 0.12, h * 0.28), rad: 6);
+      drawRectPart(6, Rect.fromLTWH(w * 0.35, h * 0.76, w * 0.11, h * 0.18), rad: 4);
+      drawRectPart(7, Rect.fromLTWH(w * 0.54, h * 0.76, w * 0.11, h * 0.18), rad: 4);
+    } else {
+      // Kale
+      drawRectPart(0, Rect.fromLTWH(w * 0.16, h * 0.26, w * 0.18, h * 0.64), rad: 3);
+      drawRectPart(1, Rect.fromLTWH(w * 0.66, h * 0.26, w * 0.18, h * 0.64), rad: 3);
+      drawRectPart(2, Rect.fromLTWH(w * 0.34, h * 0.42, w * 0.32, h * 0.48), rad: 3);
+      final roofL = Path()..moveTo(w * 0.25, h * 0.08)..lineTo(w * 0.35, h * 0.26)..lineTo(w * 0.15, h * 0.26)..close();
+      final roofR = Path()..moveTo(w * 0.75, h * 0.08)..lineTo(w * 0.85, h * 0.26)..lineTo(w * 0.65, h * 0.26)..close();
+      drawPathPart(3, roofL);
+      drawPathPart(4, roofR);
+      drawRectPart(5, Rect.fromLTWH(w * 0.44, h * 0.64, w * 0.12, h * 0.26), rad: 8);
+      drawCirclePart(6, Offset(w * 0.25, h * 0.46), h * 0.06);
+      drawCirclePart(7, Offset(w * 0.75, h * 0.46), h * 0.06);
+    }
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// 3. İç-Dış Şekil & Matris Üst Üste Bindirme Yardımcıları
+// 4. Temel Şekil Çizici + İç-Dış / Adet / Matris
 void drawBasicShape(Canvas canvas, int shape, Offset center, double radius, Color fill, {Color? strokeColor, double strokeWidth = 1.6}) {
   final paint = Paint()..color = fill;
   final stroke = strokeColor == null
       ? null
-      : (Paint()
-        ..color = strokeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth);
+      : (Paint()..color = strokeColor..style = PaintingStyle.stroke..strokeWidth = strokeWidth);
 
   if (shape == 0) {
-    // Kare
     final rr = RRect.fromRectAndRadius(
       Rect.fromCenter(center: center, width: radius * 1.8, height: radius * 1.8),
       Radius.circular(radius * 0.22),
@@ -160,11 +223,9 @@ void drawBasicShape(Canvas canvas, int shape, Offset center, double radius, Colo
     canvas.drawRRect(rr, paint);
     if (stroke != null) canvas.drawRRect(rr, stroke);
   } else if (shape == 1) {
-    // Daire
     canvas.drawCircle(center, radius * 0.92, paint);
     if (stroke != null) canvas.drawCircle(center, radius * 0.92, stroke);
   } else if (shape == 2) {
-    // Yıldız
     final path = Path();
     for (int i = 0; i < 10; i++) {
       final r = i.isEven ? radius : radius * 0.45;
@@ -180,7 +241,6 @@ void drawBasicShape(Canvas canvas, int shape, Offset center, double radius, Colo
     canvas.drawPath(path, paint);
     if (stroke != null) canvas.drawPath(path, stroke);
   } else {
-    // Üçgen
     final path = Path()
       ..moveTo(center.dx, center.dy - radius)
       ..lineTo(center.dx + radius * 0.95, center.dy + radius * 0.8)
@@ -209,6 +269,29 @@ class InnerOuterShapePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
+class ShapeCountPainter extends CustomPainter {
+  final int count;
+  final int shape;
+  final Color color;
+  ShapeCountPainter({required this.count, required this.shape, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cols = count <= 4 ? 2 : 3;
+    final rows = (count / cols).ceil();
+    final cw = size.width / cols;
+    final ch = size.height / rows;
+    final r = min(cw, ch) * 0.34;
+    for (int i = 0; i < count; i++) {
+      final c = Offset((i % cols + 0.5) * cw, (i ~/ cols + 0.5) * ch);
+      drawBasicShape(canvas, shape, c, r, color, strokeColor: const Color(0xFF1E293B), strokeWidth: 1.2);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
 class OverlayShapePainter extends CustomPainter {
   final int bg;
   final Color bgColor;
@@ -231,7 +314,8 @@ class OverlayShapePainter extends CustomPainter {
 
 class ArrowDirectionPainter extends CustomPainter {
   final int deg;
-  ArrowDirectionPainter({required this.deg});
+  final Color color;
+  ArrowDirectionPainter({required this.deg, this.color = const Color(0xFF14B8A6)});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -248,7 +332,7 @@ class ArrowDirectionPainter extends CustomPainter {
       ..lineTo(-s * 0.28, -s * 0.15)
       ..lineTo(-s * 0.72, -s * 0.15)
       ..close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFF14B8A6));
+    canvas.drawPath(path, Paint()..color = color);
     canvas.restore();
   }
 
@@ -271,13 +355,7 @@ class FrameShapePainter extends CustomPainter {
         const Radius.circular(8),
       );
       canvas.drawRRect(rr, Paint()..color = const Color(0xFFF3E8FF));
-      canvas.drawRRect(
-        rr,
-        Paint()
-          ..color = const Color(0xFF475569)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6,
-      );
+      canvas.drawRRect(rr, Paint()..color = const Color(0xFF475569)..style = PaintingStyle.stroke..strokeWidth = 1.6);
     }
     drawBasicShape(canvas, shape, c, min(size.width, size.height) * 0.24, color, strokeColor: const Color(0xFF1E293B), strokeWidth: 1.4);
   }
@@ -286,7 +364,7 @@ class FrameShapePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// 4. Döndürme & Renk Kuralı (L-şekli / Köşeli Üçgen + Kırmızı Nokta)
+// 5. Döndürme & Renk Kuralı (0: L, 1: Köşeli Üçgen, 2: T-şekli)
 class RotatingLShapePainter extends CustomPainter {
   final int shapeType;
   final int deg;
@@ -303,35 +381,22 @@ class RotatingLShapePainter extends CustomPainter {
     final Path path;
     final Offset dotPos;
     if (shapeType == 0) {
-      // L-şekli
       path = Path()
-        ..moveTo(-s, -s)
-        ..lineTo(-s * 0.2, -s)
-        ..lineTo(-s * 0.2, s * 0.2)
-        ..lineTo(s, s * 0.2)
-        ..lineTo(s, s)
-        ..lineTo(-s, s)
-        ..close();
+        ..moveTo(-s, -s)..lineTo(-s * 0.2, -s)..lineTo(-s * 0.2, s * 0.2)
+        ..lineTo(s, s * 0.2)..lineTo(s, s)..lineTo(-s, s)..close();
       dotPos = Offset(-s * 0.6, -s * 0.6);
-    } else {
-      // Köşeli üçgen ok
-      path = Path()
-        ..moveTo(-s, -s)
-        ..lineTo(s, 0)
-        ..lineTo(s * 0.2, s)
-        ..lineTo(-s, s)
-        ..close();
+    } else if (shapeType == 1) {
+      path = Path()..moveTo(-s, -s)..lineTo(s, 0)..lineTo(s * 0.2, s)..lineTo(-s, s)..close();
       dotPos = Offset(-s * 0.65, -s * 0.55);
+    } else {
+      path = Path()
+        ..moveTo(-s, -s)..lineTo(s, -s)..lineTo(s, -s * 0.25)..lineTo(s * 0.3, -s * 0.25)
+        ..lineTo(s * 0.3, s)..lineTo(-s * 0.3, s)..lineTo(-s * 0.3, -s * 0.25)..lineTo(-s, -s * 0.25)..close();
+      dotPos = Offset(0, s * 0.62);
     }
 
     canvas.drawPath(path, Paint()..color = color);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFF0F172A)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
-    );
+    canvas.drawPath(path, Paint()..color = const Color(0xFF0F172A)..style = PaintingStyle.stroke..strokeWidth = 2.2);
     canvas.drawCircle(dotPos, s * 0.22, Paint()..color = Colors.white);
     canvas.drawCircle(dotPos, s * 0.16, Paint()..color = const Color(0xFFEF4444));
     canvas.restore();
@@ -341,7 +406,29 @@ class RotatingLShapePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// 5. 6x6 Üçgenli veya 4x4 Kareli Hafıza Izgarası
+// 6. 3x3 Izgara Painter (Ayna Simetrisi & Parça-Bütün)
+class Grid3x3CellsPainter extends CustomPainter {
+  final List<int> cells;
+  final Color color;
+  Grid3x3CellsPainter({required this.cells, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cw = size.width / 3;
+    final ch = size.height / 3;
+    final border = Paint()..color = const Color(0xFF94A3B8)..style = PaintingStyle.stroke..strokeWidth = 1.2;
+    for (int i = 0; i < 9; i++) {
+      final r = Rect.fromLTWH((i % 3) * cw, (i ~/ 3) * ch, cw, ch);
+      canvas.drawRect(r, Paint()..color = cells.contains(i) ? color : Colors.white);
+      canvas.drawRect(r, border);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+// 7. Hafıza Izgarası
 class MemoryGridPainter extends CustomPainter {
   final int gridSize;
   final bool useTriangles;
@@ -372,10 +459,7 @@ class MemoryGridPainter extends CustomPainter {
       final idx = cells.indexOf(i);
       if (!useTriangles) {
         final rr = RRect.fromRectAndRadius(rect.deflate(2), const Radius.circular(5));
-        canvas.drawRRect(
-          rr,
-          Paint()..color = idx >= 0 ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
-        );
+        canvas.drawRRect(rr, Paint()..color = idx >= 0 ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0));
       } else {
         canvas.drawRect(rect, Paint()..color = Colors.white);
         if (idx >= 0) {
@@ -401,7 +485,7 @@ class MemoryGridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// 6. Mevcut 3D Küp, Sayı Kutusu, Matris ve Kağıt Katlama Painter'ları
+// 8. 3D Küp, Sayı Kutusu, Matris ve Kağıt Katlama Painter'ları
 class SingleIsoCube extends StatelessWidget {
   final Color top;
   final Color left;
@@ -431,24 +515,9 @@ class _SingleIsoCubePainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height / 2;
     const dx = 22.0, dy = 12.0, h = 24.0;
-    final topP = Path()
-      ..moveTo(cx, cy - dy * 2)
-      ..lineTo(cx + dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx - dx, cy - dy)
-      ..close();
-    final leftP = Path()
-      ..moveTo(cx - dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx, cy + h)
-      ..lineTo(cx - dx, cy - dy + h)
-      ..close();
-    final rightP = Path()
-      ..moveTo(cx + dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx, cy + h)
-      ..lineTo(cx + dx, cy - dy + h)
-      ..close();
+    final topP = Path()..moveTo(cx, cy - dy * 2)..lineTo(cx + dx, cy - dy)..lineTo(cx, cy)..lineTo(cx - dx, cy - dy)..close();
+    final leftP = Path()..moveTo(cx - dx, cy - dy)..lineTo(cx, cy)..lineTo(cx, cy + h)..lineTo(cx - dx, cy - dy + h)..close();
+    final rightP = Path()..moveTo(cx + dx, cy - dy)..lineTo(cx, cy)..lineTo(cx, cy + h)..lineTo(cx + dx, cy - dy + h)..close();
     canvas.drawPath(topP, Paint()..color = top);
     canvas.drawPath(leftP, Paint()..color = left);
     canvas.drawPath(rightP, Paint()..color = right);
@@ -490,24 +559,9 @@ class IsoCubeBlockPainter extends CustomPainter {
       final right = Color.lerp(top, Colors.black, 0.38)!;
       final p = positions[i];
       const dx = 28.0, dy = 14.0, h = 28.0;
-      final topPath = Path()
-        ..moveTo(p.dx, p.dy - dy)
-        ..lineTo(p.dx + dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx - dx, p.dy)
-        ..close();
-      final leftPath = Path()
-        ..moveTo(p.dx - dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx, p.dy + dy + h)
-        ..lineTo(p.dx - dx, p.dy + h)
-        ..close();
-      final rightPath = Path()
-        ..moveTo(p.dx + dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx, p.dy + dy + h)
-        ..lineTo(p.dx + dx, p.dy + h)
-        ..close();
+      final topPath = Path()..moveTo(p.dx, p.dy - dy)..lineTo(p.dx + dx, p.dy)..lineTo(p.dx, p.dy + dy)..lineTo(p.dx - dx, p.dy)..close();
+      final leftPath = Path()..moveTo(p.dx - dx, p.dy)..lineTo(p.dx, p.dy + dy)..lineTo(p.dx, p.dy + dy + h)..lineTo(p.dx - dx, p.dy + h)..close();
+      final rightPath = Path()..moveTo(p.dx + dx, p.dy)..lineTo(p.dx, p.dy + dy)..lineTo(p.dx, p.dy + dy + h)..lineTo(p.dx + dx, p.dy + h)..close();
       canvas.drawPath(leftPath, Paint()..color = left);
       canvas.drawPath(rightPath, Paint()..color = right);
       canvas.drawPath(topPath, Paint()..color = top);
@@ -596,34 +650,30 @@ class CubeGridPainter extends CustomPainter {
 class PaperFoldInstructionPainter extends CustomPainter {
   final int foldDir;
   final int holePos;
-  PaperFoldInstructionPainter({required this.foldDir, required this.holePos});
+  final int holeShape;
+  PaperFoldInstructionPainter({required this.foldDir, required this.holePos, this.holeShape = 1});
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromLTWH(6, 6, size.width - 12, size.height - 12);
     canvas.drawRRect(RRect.fromRectAndRadius(rect.shift(const Offset(0, 3)), const Radius.circular(8)), Paint()..color = Colors.black12);
     canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), Paint()..color = const Color(0xFFFFFBEB));
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(8)),
-      Paint()..color = const Color(0xFF7C3AED)..style = PaintingStyle.stroke..strokeWidth = 2,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), Paint()..color = const Color(0xFF7C3AED)..style = PaintingStyle.stroke..strokeWidth = 2);
 
     final dash = Paint()..color = const Color(0xFFEA580C)..strokeWidth = 2;
     if (foldDir == 0 || foldDir == 2) {
       for (double y = 10; y < size.height - 10; y += 10) {
         canvas.drawLine(Offset(size.width / 2, y), Offset(size.width / 2, y + 5), dash);
       }
-      canvas.drawLine(Offset(size.width * 0.24, size.height * 0.5), Offset(size.width * 0.74, size.height * 0.5), dash);
     }
     if (foldDir == 1 || foldDir == 2) {
       for (double x = 10; x < size.width - 10; x += 10) {
         canvas.drawLine(Offset(x, size.height / 2), Offset(x + 5, size.height / 2), dash);
       }
-      canvas.drawLine(Offset(size.width * 0.5, size.height * 0.24), Offset(size.width * 0.5, size.height * 0.74), dash);
     }
     const offsets = [Offset(0.28, 0.28), Offset(0.72, 0.28), Offset(0.28, 0.72), Offset(0.72, 0.72)];
     final ho = offsets[holePos % 4];
-    canvas.drawCircle(Offset(size.width * ho.dx, size.height * ho.dy), 5.5, Paint()..color = const Color(0xFF1E1B4B));
+    drawBasicShape(canvas, holeShape, Offset(size.width * ho.dx, size.height * ho.dy), 6.5, const Color(0xFF1E1B4B));
   }
 
   @override
@@ -632,22 +682,20 @@ class PaperFoldInstructionPainter extends CustomPainter {
 
 class PaperHolesPainter extends CustomPainter {
   final List<int> holes;
-  PaperHolesPainter({required this.holes});
+  final int holeShape;
+  PaperHolesPainter({required this.holes, this.holeShape = 1});
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromLTWH(4, 4, size.width - 8, size.height - 8);
     canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), Paint()..color = const Color(0xFFFFFBEB));
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(8)),
-      Paint()..color = const Color(0xFF6D28D9)..style = PaintingStyle.stroke..strokeWidth = 2,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), Paint()..color = const Color(0xFF6D28D9)..style = PaintingStyle.stroke..strokeWidth = 2);
     canvas.drawLine(Offset(size.width / 2, 4), Offset(size.width / 2, size.height - 4), Paint()..color = const Color(0xFFD8B4FE)..strokeWidth = 1.2);
     canvas.drawLine(Offset(4, size.height / 2), Offset(size.width - 4, size.height / 2), Paint()..color = const Color(0xFFD8B4FE)..strokeWidth = 1.2);
     const offsets = [Offset(0.28, 0.28), Offset(0.72, 0.28), Offset(0.28, 0.72), Offset(0.72, 0.72)];
     for (final h in holes) {
       final o = offsets[h % 4];
-      canvas.drawCircle(Offset(size.width * o.dx, size.height * o.dy), 6.5, Paint()..color = const Color(0xFF1E1B4B));
+      drawBasicShape(canvas, holeShape, Offset(size.width * o.dx, size.height * o.dy), 7.0, const Color(0xFF1E1B4B));
     }
   }
 
