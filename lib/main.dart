@@ -3,6 +3,7 @@ import 'models.dart';
 import 'question_bank.dart';
 import 'screens.dart';
 import 'theme_widgets.dart';
+import 'visual_widgets.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -168,7 +169,6 @@ class _HomeTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
-        // Üst Profil Kartı (emoji yerine 3D rozetler)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -195,9 +195,17 @@ class _HomeTab extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        _MiniStatChip(icon: Icons.auto_awesome_rounded, text: '${pm.totalXp} XP', color: const Color(0xFFFACC15)),
+                        _MiniStatChip(
+                          icon: Icons.auto_awesome_rounded,
+                          text: '${pm.totalXp} XP',
+                          color: const Color(0xFFFACC15),
+                        ),
                         const SizedBox(width: 8),
-                        _MiniStatChip(icon: Icons.emoji_events_rounded, text: '${pm.trophies} Kupa', color: const Color(0xFFF472B6)),
+                        _MiniStatChip(
+                          icon: Icons.emoji_events_rounded,
+                          text: '${pm.trophies} Kupa',
+                          color: const Color(0xFFF472B6),
+                        ),
                       ],
                     ),
                   ],
@@ -211,7 +219,6 @@ class _HomeTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        // Hemen Başla
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -242,7 +249,6 @@ class _HomeTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        // Konu Testleri & Sıralama Kartları
         Row(
           children: [
             Expanded(
@@ -356,7 +362,10 @@ class _FeatureTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11, fontWeight: FontWeight.w600)),
+            Text(
+              subtitle,
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -477,8 +486,27 @@ class _SessionScreenState extends State<_SessionScreen> {
   int _idx = 0;
   int? _selected;
   bool _submitted = false;
+  bool _hideMemory = false;
   final List<AnswerRecord> _records = [];
   DateTime _qStart = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleMemoryHide();
+  }
+
+  void _scheduleMemoryHide() {
+    final q = widget.questions[_idx];
+    _hideMemory = q.isMemoryQuestion;
+    if (q.isMemoryQuestion) {
+      final currentIdx = _idx;
+      Future.delayed(const Duration(seconds: 5), () {
+        if (!mounted || _idx != currentIdx || _submitted) return;
+        setState(() => _hideMemory = true);
+      });
+    }
+  }
 
   void _submit(int optIdx) {
     if (_submitted) return;
@@ -487,6 +515,7 @@ class _SessionScreenState extends State<_SessionScreen> {
     setState(() {
       _selected = optIdx;
       _submitted = true;
+      _hideMemory = false;
       _records.add(
         AnswerRecord(
           index: _idx,
@@ -510,6 +539,7 @@ class _SessionScreenState extends State<_SessionScreen> {
         _submitted = false;
         _qStart = DateTime.now();
       });
+      _scheduleMemoryHide();
       return;
     }
 
@@ -552,11 +582,19 @@ class _SessionScreenState extends State<_SessionScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(22)),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(22),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(q.prompt, style: const TextStyle(color: Color(0xFF1E1B4B), fontSize: 16, fontWeight: FontWeight.w900)),
+                  Text(
+                    q.prompt,
+                    style: const TextStyle(color: Color(0xFF1E1B4B), fontSize: 16, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 12),
+                  QuestionVisualCard(question: q, hideMemoryContent: _hideMemory),
                   const SizedBox(height: 12),
                   Text('İpucu: ${q.hint}', style: const TextStyle(color: Color(0xFF6D28D9), fontSize: 13)),
                 ],
@@ -570,24 +608,51 @@ class _SessionScreenState extends State<_SessionScreen> {
                 crossAxisCount: 2,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 1.5,
+                childAspectRatio: 1.25,
               ),
               itemCount: q.optionLabels.length,
               itemBuilder: (_, i) {
                 Color bg = Colors.white;
+                Color border = const Color(0xFFC4B5FD);
                 if (_submitted) {
-                  if (i == q.correctIndex) bg = const Color(0xFFDCFCE7);
-                  else if (i == _selected) bg = const Color(0xFFFEE2E2);
+                  if (i == q.correctIndex) {
+                    bg = const Color(0xFFDCFCE7);
+                    border = const Color(0xFF16A34A);
+                  } else if (i == _selected) {
+                    bg = const Color(0xFFFEE2E2);
+                    border = const Color(0xFFDC2626);
+                  }
                 }
                 return InkWell(
                   borderRadius: BorderRadius.circular(18),
                   onTap: () => _submit(i),
                   child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
-                    child: Text(
-                      '${q.optionLabels[i]} Şıkkı',
-                      style: const TextStyle(color: Color(0xFF2E1065), fontSize: 18, fontWeight: FontWeight.w900),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: border, width: 2),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            q.optionLabels[i],
+                            style: const TextStyle(
+                              color: Color(0xFF5B21B6),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: OptionVisualContent(question: q, index: i),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -597,8 +662,14 @@ class _SessionScreenState extends State<_SessionScreen> {
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(18)),
-                child: Text(q.explanation, style: const TextStyle(color: Color(0xFF1E1B4B), fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  q.explanation,
+                  style: const TextStyle(color: Color(0xFF1E1B4B), fontWeight: FontWeight.w700),
+                ),
               ),
               const SizedBox(height: 12),
               FilledButton(
