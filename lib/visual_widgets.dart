@@ -16,7 +16,7 @@ class QuestionVisualCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (question.isMemoryQuestion && hideMemoryContent) {
       return Container(
-        height: 165,
+        height: 160,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: const Color(0xFFF3E8FF),
@@ -40,13 +40,18 @@ class QuestionVisualCard extends StatelessWidget {
     switch (question.kind) {
       case QuestionKind.topViewRings:
         final rings = (question.payload['rings'] as List).cast<int>();
-        return Center(
-          child: SizedBox(
-            width: 150,
-            height: 150,
-            child: CustomPaint(painter: RingTowerPainter(rings: rings, topOnly: false)),
-          ),
+        return Column(
+          children: [
+            const Text('Yandan Görünüm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6D28D9))),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 170,
+              height: 145,
+              child: CustomPaint(painter: RingTowerSidePainter(rings: rings)),
+            ),
+          ],
         );
+
       case QuestionKind.topViewCubes:
         final grid = (question.payload['grid'] as List).cast<int>();
         return Column(
@@ -59,191 +64,79 @@ class QuestionVisualCard extends StatelessWidget {
                 Text('Üstten Bak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6D28D9))),
               ],
             ),
-            const SizedBox(height: 4),
             SizedBox(
               width: 190,
-              height: 160,
+              height: 155,
               child: CustomPaint(painter: IsoCubeBlockPainter(grid: grid)),
             ),
           ],
         );
-      case QuestionKind.balanceLines:
-        final lines = (question.payload['lines'] as List).cast<String>();
-        return Column(
-          children: lines
-              .map(
-                (line) => Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F3FF),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFDDD6FE)),
-                  ),
-                  child: Text(
-                    line,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF3B0764)),
-                  ),
-                ),
-              )
-              .toList(),
-        );
-      case QuestionKind.numberBoxes:
-        final boxes = (question.payload['boxes'] as List).cast<int>();
-        return Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ...boxes.map((n) => NumberBox(text: '$n', isQuestion: false)),
-            const NumberBox(text: '?', isQuestion: true),
-          ],
-        );
-      case QuestionKind.memoryGrid:
-        final active = (question.payload['active'] as List).cast<int>().toSet();
-        return Center(
+
+      case QuestionKind.shadowLayers:
+        final colors = (question.payload['colors'] as List).cast<int>();
+        final mask = (question.payload['mask'] as List).cast<int>();
+        return Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF0F172A), width: 1.5),
+          ),
           child: SizedBox(
-            width: 148,
-            height: 148,
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
-              ),
-              itemCount: 16,
-              itemBuilder: (_, i) => Container(
-                decoration: BoxDecoration(
-                  color: active.contains(i) ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
+            width: 240,
+            height: 135,
+            child: CustomPaint(painter: ShadowTubesPainter(colors: colors, mask: mask, isShadow: false)),
           ),
         );
+
       case QuestionKind.paperFold:
         final foldDir = question.payload['foldDir'] as int? ?? 0;
+        final holePos = question.payload['holePos'] as int? ?? 0;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             SizedBox(
               width: 112,
               height: 112,
-              child: CustomPaint(painter: PaperFoldInstructionPainter(foldDir: foldDir)),
+              child: CustomPaint(painter: PaperFoldInstructionPainter(foldDir: foldDir, holePos: holePos)),
             ),
             const Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 24),
             Container(
-              width: 96,
-              height: 96,
+              width: 94,
+              height: 94,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: const Color(0xFFFFFBEB),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFF7C3AED), width: 2),
-                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))],
               ),
               child: const Text('?', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
             ),
           ],
         );
-      case QuestionKind.patternCompletion:
-        final fullBg = (question.payload['fullBg'] as List).cast<int>();
-        final fullIc = (question.payload['fullIc'] as List).cast<int>();
+
+      case QuestionKind.memoryGrid:
+        final gridSize = question.payload['gridSize'] as int? ?? 4;
+        final useTriangles = question.payload['useTriangles'] as bool? ?? false;
+        final cells = (question.payload['cells'] as List).cast<int>();
+        final corners = (question.payload['corners'] as List).cast<int>();
         return Center(
           child: SizedBox(
-            width: 176,
-            height: 176,
-            child: Stack(
-              children: [
-                GridView.builder(
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4),
-                  itemCount: 16,
-                  itemBuilder: (_, i) => Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Color(fullBg[i]),
-                      border: Border.all(color: Colors.white, width: 0.6),
-                    ),
-                    child: Icon(Icons.diamond_rounded, color: Color(fullIc[i]), size: 18),
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  width: 88,
-                  height: 88,
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F3FF),
-                      border: Border.all(color: const Color(0xFF7C3AED), width: 3),
-                    ),
-                    child: const Text('?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
-                  ),
-                ),
-              ],
+            width: 162,
+            height: 162,
+            child: CustomPaint(
+              painter: MemoryGridPainter(
+                gridSize: gridSize,
+                useTriangles: useTriangles,
+                cells: cells,
+                corners: corners,
+              ),
             ),
           ),
         );
-      case QuestionKind.cubeFace:
-        final top = Color(question.payload['top'] as int? ?? 0xFF38BDF8);
-        final cycle = (question.payload['cycle'] as List).cast<int>();
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            SingleIsoCube(top: top, left: Color(cycle[0]), right: Color(cycle[1]), askLeft: false),
-            SingleIsoCube(top: top, left: Color(cycle[1]), right: Color(cycle[2]), askLeft: false),
-            SingleIsoCube(top: top, left: Color(cycle[2]), right: Color(cycle[3]), askLeft: false),
-            SingleIsoCube(top: top, left: Colors.white, right: Color(cycle[0]), askLeft: true),
-          ],
-        );
-      case QuestionKind.cipherMatch:
-        final pairs = (question.payload['pairs'] as List)
-            .map((e) => (e as List).cast<String>())
-            .toList();
-        return Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: pairs
-                  .map(
-                    (p) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F3FF),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFC4B5FD)),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(p[0], style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4C1D95))),
-                          const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFF7C3AED)),
-                          Text(p[1], style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEDE9FE),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text('İstenen: UKM', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
-            ),
-          ],
-        );
+
       case QuestionKind.matrix3x3:
-        final cells = (question.payload['cells'] as List)
-            .map((e) => (e as List).cast<int>())
-            .toList();
+        final cells = (question.payload['cells'] as List).map((e) => (e as List).cast<int>()).toList();
         final color = Color(question.payload['color'] as int? ?? 0xFF14B8A6);
         return Center(
           child: SizedBox(
@@ -274,7 +167,330 @@ class QuestionVisualCard extends StatelessWidget {
             ),
           ),
         );
+
+      case QuestionKind.matrixOverlay:
+        final rows = (question.payload['rows'] as List);
+        return Center(
+          child: SizedBox(
+            width: 174,
+            height: 174,
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3),
+              itemCount: 9,
+              itemBuilder: (_, i) {
+                final r = i ~/ 3;
+                final c = i % 3;
+                if (i == 8) {
+                  return Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFF8B5CF6), width: 1.4)),
+                    child: const Text('?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                  );
+                }
+                final cell = rows[r][c] as Map<String, dynamic>;
+                return Container(
+                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF8B5CF6), width: 1.4)),
+                  child: CustomPaint(
+                    painter: OverlayShapePainter(
+                      bg: cell['bg'] as int,
+                      bgColor: Color(cell['bgC'] as int),
+                      fg: cell['fg'] as int,
+                      fgColor: Color(cell['fgC'] as int),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+      case QuestionKind.oddOneOut:
+        final items = (question.payload['items'] as List).cast>();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: items
+              .map(
+                (it) => Container(
+                  width: 66,
+                  height: 66,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFC4B5FD), width: 1.5),
+                  ),
+                  child: CustomPaint(
+                    painter: InnerOuterShapePainter(
+                      outer: it['outer'] as int,
+                      inner: it['inner'] as int,
+                      innerColor: Color(it['color'] as int),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+
+      case QuestionKind.arrowRotation:
+        final seq = (question.payload['seq'] as List).cast<int>();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            ...seq.map(
+              (deg) => Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC4B5FD), width: 1.5),
+                ),
+                child: CustomPaint(painter: ArrowDirectionPainter(deg: deg)),
+              ),
+            ),
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDE9FE),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF7C3AED), width: 2),
+              ),
+              child: const Text('?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+            ),
+          ],
+        );
+
+      case QuestionKind.frameTransform:
+        final topShape = question.payload['topShape'] as int;
+        final topColor = Color(question.payload['topColor'] as int);
+        final botShape = question.payload['botShape'] as int;
+        final botColor = Color(question.payload['botColor'] as int);
+        final removeFrame = question.payload['removeFrame'] as bool;
+        return Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _FrameBox(shape: topShape, color: topColor, framed: removeFrame),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                  child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28),
+                ),
+                _FrameBox(shape: topShape, color: topColor, framed: !removeFrame),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _FrameBox(shape: botShape, color: botColor, framed: removeFrame),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                  child: Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 28),
+                ),
+                Container(
+                  width: 78,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDE9FE),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF7C3AED), width: 2),
+                  ),
+                  child: const Text('?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                ),
+              ],
+            ),
+          ],
+        );
+
+      case QuestionKind.shapeRotationRule:
+        final shapeType = question.payload['shapeType'] as int;
+        final startDeg = question.payload['startDeg'] as int;
+        final startColor = Color(question.payload['startColor'] as int);
+        final addDeg = question.payload['addDeg'] as int;
+        final targetColorName = question.payload['targetColorName'] as String;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFC4B5FD), width: 2),
+              ),
+              child: CustomPaint(
+                painter: RotatingLShapePainter(shapeType: shapeType, deg: startDeg, color: startColor),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              children: [
+                const Icon(Icons.rotate_right_rounded, color: Color(0xFF7C3AED), size: 28),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(10)),
+                  child: Text(
+                    '+$addDeg° • $targetColorName',
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF5B21B6)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+
+      case QuestionKind.cubeFace:
+        final top = Color(question.payload['top'] as int? ?? 0xFF38BDF8);
+        final cycle = (question.payload['cycle'] as List).cast<int>();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            SingleIsoCube(top: top, left: Color(cycle[0]), right: Color(cycle[1]), askLeft: false),
+            SingleIsoCube(top: top, left: Color(cycle[1]), right: Color(cycle[2]), askLeft: false),
+            SingleIsoCube(top: top, left: Color(cycle[2]), right: Color(cycle[3]), askLeft: false),
+            SingleIsoCube(top: top, left: Colors.white, right: Color(cycle[0]), askLeft: true),
+          ],
+        );
+
+      case QuestionKind.patternCompletion:
+        final fullBg = (question.payload['fullBg'] as List).cast<int>();
+        final fullIc = (question.payload['fullIc'] as List).cast<int>();
+        return Center(
+          child: SizedBox(
+            width: 172,
+            height: 172,
+            child: Stack(
+              children: [
+                GridView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4),
+                  itemCount: 16,
+                  itemBuilder: (_, i) => Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Color(fullBg[i]),
+                      border: Border.all(color: Colors.white, width: 0.6),
+                    ),
+                    child: Icon(Icons.diamond_rounded, color: Color(fullIc[i]), size: 18),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  width: 86,
+                  height: 86,
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F3FF),
+                      border: Border.all(color: const Color(0xFF7C3AED), width: 3),
+                    ),
+                    child: const Text('?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+      case QuestionKind.balanceLines:
+        final lines = (question.payload['lines'] as List).cast<String>();
+        return Column(
+          children: lines
+              .map(
+                (line) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F3FF),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFDDD6FE)),
+                  ),
+                  child: Text(
+                    line,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF3B0764)),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+
+      case QuestionKind.numberBoxes:
+        final boxes = (question.payload['boxes'] as List).cast<int>();
+        return Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ...boxes.map((n) => NumberBox(text: '$n', isQuestion: false)),
+            const NumberBox(text: '?', isQuestion: true),
+          ],
+        );
+
+      case QuestionKind.cipherMatch:
+        final pairs = (question.payload['pairs'] as List).map((e) => (e as List).cast<String>()).toList();
+        final target = question.payload['target'] as String? ?? '';
+        return Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: pairs
+                  .map(
+                    (p) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F3FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFC4B5FD)),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(p[0], style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4C1D95))),
+                          const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFF7C3AED)),
+                          Text(p[1], style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+              decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(12)),
+              child: Text('İstenen: $target', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+            ),
+          ],
+        );
     }
+  }
+}
+
+class _FrameBox extends StatelessWidget {
+  final int shape;
+  final Color color;
+  final bool framed;
+  const _FrameBox({required this.shape, required this.color, required this.framed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 78,
+      height: 58,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFC4B5FD), width: 1.5),
+      ),
+      child: CustomPaint(painter: FrameShapePainter(shape: shape, color: color, framed: framed)),
+    );
   }
 }
 
@@ -290,34 +506,97 @@ class OptionVisualContent extends StatelessWidget {
     switch (question.kind) {
       case QuestionKind.topViewRings:
         final rings = (p['rings'] as List).cast<int>();
-        return SizedBox(width: 82, height: 82, child: CustomPaint(painter: RingTowerPainter(rings: rings, topOnly: true)));
+        return SizedBox(width: 82, height: 82, child: CustomPaint(painter: RingTowerTopPainter(rings: rings)));
       case QuestionKind.topViewCubes:
         final grid = (p['grid'] as List).cast<int>();
         return SizedBox(width: 76, height: 76, child: CustomPaint(painter: CubeGridPainter(grid: grid)));
+      case QuestionKind.shadowLayers:
+        final mask = (p['mask'] as List).cast<int>();
+        return Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(border: Border.all(color: const Color(0xFF94A3B8))),
+          child: SizedBox(width: 96, height: 68, child: CustomPaint(painter: ShadowTubesPainter(mask: mask, isShadow: true))),
+        );
       case QuestionKind.memoryGrid:
-        final active = (p['active'] as List).cast<int>().toSet();
         return SizedBox(
-          width: 76,
-          height: 76,
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisSpacing: 2,
-              crossAxisSpacing: 2,
-            ),
-            itemCount: 16,
-            itemBuilder: (_, i) => Container(
-              decoration: BoxDecoration(
-                color: active.contains(i) ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(2),
-              ),
+          width: 82,
+          height: 82,
+          child: CustomPaint(
+            painter: MemoryGridPainter(
+              gridSize: p['gridSize'] as int,
+              useTriangles: p['useTriangles'] as bool,
+              cells: (p['cells'] as List).cast<int>(),
+              corners: (p['corners'] as List).cast<int>(),
             ),
           ),
         );
       case QuestionKind.paperFold:
         final holes = (p['holes'] as List).cast<int>();
         return SizedBox(width: 78, height: 78, child: CustomPaint(painter: PaperHolesPainter(holes: holes)));
+      case QuestionKind.matrix3x3:
+        final sub = (p['sub'] as List).cast<int>();
+        return SizedBox(width: 72, height: 72, child: SubGrid2x2(sub: sub, color: Color(p['color'] as int)));
+      case QuestionKind.matrixOverlay:
+        return SizedBox(
+          width: 78,
+          height: 78,
+          child: CustomPaint(
+            painter: OverlayShapePainter(
+              bg: p['bg'] as int,
+              bgColor: Color(p['bgC'] as int),
+              fg: p['fg'] as int,
+              fgColor: Color(p['fgC'] as int),
+            ),
+          ),
+        );
+      case QuestionKind.oddOneOut:
+        return SizedBox(
+          width: 78,
+          height: 78,
+          child: CustomPaint(
+            painter: InnerOuterShapePainter(
+              outer: p['outer'] as int,
+              inner: p['inner'] as int,
+              innerColor: Color(p['color'] as int),
+            ),
+          ),
+        );
+      case QuestionKind.arrowRotation:
+        return SizedBox(width: 70, height: 70, child: CustomPaint(painter: ArrowDirectionPainter(deg: p['deg'] as int)));
+      case QuestionKind.frameTransform:
+        return SizedBox(
+          width: 78,
+          height: 78,
+          child: CustomPaint(
+            painter: FrameShapePainter(
+              shape: p['shape'] as int,
+              color: Color(p['color'] as int),
+              framed: p['framed'] as bool,
+            ),
+          ),
+        );
+      case QuestionKind.shapeRotationRule:
+        return SizedBox(
+          width: 82,
+          height: 82,
+          child: CustomPaint(
+            painter: RotatingLShapePainter(
+              shapeType: p['shapeType'] as int,
+              deg: p['deg'] as int,
+              color: Color(p['color'] as int),
+            ),
+          ),
+        );
+      case QuestionKind.cubeFace:
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: Color(p['color'] as int),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF4C1D95), width: 1.5),
+          ),
+        );
       case QuestionKind.patternCompletion:
         final cells = (p['cells'] as List).map((e) => (e as List).cast<int>()).toList();
         return SizedBox(
@@ -334,19 +613,6 @@ class OptionVisualContent extends StatelessWidget {
             ),
           ),
         );
-      case QuestionKind.cubeFace:
-        return Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: Color(p['color'] as int),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF4C1D95), width: 1.5),
-          ),
-        );
-      case QuestionKind.matrix3x3:
-        final sub = (p['sub'] as List).cast<int>();
-        return SizedBox(width: 72, height: 72, child: SubGrid2x2(sub: sub, color: Color(p['color'] as int)));
       case QuestionKind.balanceLines:
       case QuestionKind.numberBoxes:
       case QuestionKind.cipherMatch:
