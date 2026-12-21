@@ -1,32 +1,44 @@
-name: bilsem_kasifi
-description: BilsemGo BİLSEM Hazırlık Uygulaması
-publish_to: 'none'
-version: 1.0.0+1
+name: Build APK
 
-environment:
-  sdk: '>=3.4.0 <4.0.0'
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
-dependencies:
-  flutter:
-    sdk: flutter
-  shared_preferences: ^2.3.3
-  audioplayers: ^6.1.0
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^4.0.0
-  flutter_launcher_icons: ^0.14.2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-flutter_launcher_icons:
-  android: true
-  ios: false
-  image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#1E0A4E"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
 
-flutter:
-  uses-material-design: true
-  assets:
-    - assets/icon/
-    - assets/splash/
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: 'stable'
+
+      - name: Create Android Platform Files
+        run: flutter create . --platforms android
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate App Icons
+        run: dart run flutter_launcher_icons
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BilsemGo-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
