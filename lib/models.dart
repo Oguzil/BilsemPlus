@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+typedef OptionPayload = Map<String, dynamic>;
+
 class BilsemTopic {
   final String id;
   final String title;
@@ -23,71 +25,64 @@ const kBilsemTopics = [
   BilsemTopic(
     id: 'top_view',
     title: 'Üstten Görünüm',
-    subtitle: 'Halka kule ve renkli küp ızgaraları',
+    subtitle: 'Halka kule ve 3D küp blokları',
     color: Color(0xFF7C3AED),
     icon: Icons.layers_rounded,
   ),
   BilsemTopic(
     id: 'paper_fold',
     title: 'Kağıt Katlama',
-    subtitle: 'Katlama okları, kesik çizgiler ve delikler',
-    color: Color(0xFF6D28D9),
+    subtitle: 'Kat yönü okları ve simetrik delikler',
+    color: Color(0xFFEA580C),
     icon: Icons.content_cut_rounded,
   ),
   BilsemTopic(
     id: 'memory_grid',
     title: 'Görsel Hafıza',
-    subtitle: '5 sn ezberle, şıklardan bul',
-    color: Color(0xFF9333EA),
+    subtitle: '5 sn ezberle, gizlenince bul',
+    color: Color(0xFF0284C7),
     icon: Icons.grid_view_rounded,
   ),
   BilsemTopic(
     id: 'balance',
     title: 'Terazi & Denge',
     subtitle: 'Satır kaymasız eşitlik mantığı',
-    color: Color(0xFF5B21B6),
+    color: Color(0xFF0D9488),
     icon: Icons.scale_rounded,
   ),
   BilsemTopic(
     id: 'number_seq',
     title: 'Sayı Dizileri',
     subtitle: 'Kutucuklu örüntü ve artış kuralı',
-    color: Color(0xFF8B5CF6),
+    color: Color(0xFF16A34A),
     icon: Icons.format_list_numbered_rounded,
   ),
   BilsemTopic(
     id: 'pattern_fill',
     title: 'Desen Tamamlama',
-    subtitle: '2×2 komşu parça eşleştirme',
-    color: Color(0xFFA855F7),
+    subtitle: 'Büyük tabloda eksik 2×2 parça',
+    color: Color(0xFFDB2777),
     icon: Icons.extension_rounded,
   ),
   BilsemTopic(
     id: 'cube_face',
     title: 'Küp Yüzü',
-    subtitle: 'Sabit üst yüz ve yan renk ilişkisi',
-    color: Color(0xFF4C1D95),
+    subtitle: '3D küp döndürme ve renk ilişkisi',
+    color: Color(0xFF4F46E5),
     icon: Icons.view_in_ar_rounded,
   ),
   BilsemTopic(
     id: 'cipher',
     title: 'Harf-Rakam Şifre',
     subtitle: 'Karışık gruplardan şifre çözme',
-    color: Color(0xFF7E22CE),
+    color: Color(0xFF9333EA),
     icon: Icons.password_rounded,
-  ),
-  BilsemTopic(
-    id: 'analogy',
-    title: 'Görsel Analoji',
-    subtitle: 'Ölçek ve dönüşüm ilişkisi',
-    color: Color(0xFF6366F1),
-    icon: Icons.compare_arrows_rounded,
   ),
   BilsemTopic(
     id: 'matrix_3x3',
     title: '3×3 Matris',
     subtitle: '2×2 alt bölmeli tablo tamamlama',
-    color: Color(0xFF581C87),
+    color: Color(0xFF5B21B6),
     icon: Icons.apps_rounded,
   ),
 ];
@@ -102,11 +97,8 @@ enum QuestionKind {
   patternCompletion,
   cubeFace,
   cipherMatch,
-  visualAnalogy,
   matrix3x3,
 }
-
-typedef OptionPayload = Map<String, dynamic>;
 
 class BilsemQuestion {
   final String id;
@@ -202,7 +194,7 @@ class LeaderboardEntry {
   final int weeklyXp;
   final double accuracy;
   final bool isUser;
-  final String avatarEmoji;
+  final int avatarIndex;
 
   const LeaderboardEntry({
     required this.name,
@@ -211,13 +203,14 @@ class LeaderboardEntry {
     required this.weeklyXp,
     required this.accuracy,
     required this.isUser,
-    required this.avatarEmoji,
+    required this.avatarIndex,
   });
 }
 
 class ProgressManager extends ChangeNotifier {
+  static const _kOnboarded = 'bilsemgo_onboarded';
   static const _kUserName = 'bilsemgo_user_name';
-  static const _kAvatar = 'bilsemgo_avatar';
+  static const _kAvatarIdx = 'bilsemgo_avatar_idx';
   static const _kDailyDate = 'bilsemgo_daily_date';
   static const _kDailyCount = 'bilsemgo_daily_count';
   static const _kDailyGeneralDone = 'bilsemgo_daily_general_done';
@@ -233,8 +226,9 @@ class ProgressManager extends ChangeNotifier {
   static const _kSeenIds = 'bilsemgo_seen_ids';
   static const _kHistory = 'bilsemgo_history';
 
+  bool isOnboarded = false;
   String userName = 'Kaşif';
-  String avatarEmoji = '🦉';
+  int avatarIndex = 0;
   String _dailyDate = '';
   int dailyCount = 0;
   bool dailyGeneralDone = false;
@@ -262,10 +256,6 @@ class ProgressManager extends ChangeNotifier {
     'Kuzey S.', 'Selen Ö.', 'Doruk N.', 'Asya E.',
   ];
 
-  static const List<String> _botEmojis = [
-    '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐧', '🐰', '🦄', '🐝', '🐢', '🐙',
-  ];
-
   String _todayKey() {
     final now = DateTime.now();
     return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
@@ -273,8 +263,9 @@ class ProgressManager extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    isOnboarded = prefs.getBool(_kOnboarded) ?? false;
     userName = prefs.getString(_kUserName) ?? 'Kaşif';
-    avatarEmoji = prefs.getString(_kAvatar) ?? '🦉';
+    avatarIndex = prefs.getInt(_kAvatarIdx) ?? 0;
     _dailyDate = prefs.getString(_kDailyDate) ?? _todayKey();
     dailyCount = prefs.getInt(_kDailyCount) ?? 0;
     dailyGeneralDone = prefs.getBool(_kDailyGeneralDone) ?? false;
@@ -322,12 +313,14 @@ class ProgressManager extends ChangeNotifier {
     return tomorrow.difference(now);
   }
 
-  Future<void> setProfile(String name, String emoji) async {
+  Future<void> completeOnboarding(String name, int newAvatarIdx) async {
     userName = name.trim().isEmpty ? 'Kaşif' : name.trim();
-    avatarEmoji = emoji;
+    avatarIndex = newAvatarIdx;
+    isOnboarded = true;
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kOnboarded, true);
     await prefs.setString(_kUserName, userName);
-    await prefs.setString(_kAvatar, avatarEmoji);
+    await prefs.setInt(_kAvatarIdx, avatarIndex);
     notifyListeners();
   }
 
@@ -468,7 +461,7 @@ class ProgressManager extends ChangeNotifier {
           weeklyXp: baseWeekly,
           accuracy: acc,
           isUser: false,
-          avatarEmoji: _botEmojis[i % _botEmojis.length],
+          avatarIndex: i % 8,
         ),
       );
     }
@@ -481,7 +474,7 @@ class ProgressManager extends ChangeNotifier {
         weeklyXp: weeklyXp,
         accuracy: totalAnswered == 0 ? 0.65 : overallAccuracy,
         isUser: true,
-        avatarEmoji: avatarEmoji,
+        avatarIndex: avatarIndex,
       ),
     );
 
