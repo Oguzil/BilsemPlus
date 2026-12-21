@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'avatars.dart';
 import 'games_screen.dart';
 import 'leaderboard_screen.dart';
-import 'lesson_animation.dart';
 import 'models.dart';
 import 'parent_screen.dart';
 import 'quiz_screen.dart';
@@ -142,12 +141,7 @@ class _HomeShellState extends State<HomeShell> {
                   : () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => QuizScreen(
-                            title: 'Günün Testi',
-                            progress: p,
-                            questionCount: 10,
-                            isExam: false,
-                          ),
+                          builder: (_) => QuizScreen(title: 'Günün Testi', progress: p, questionCount: 12),
                         ),
                       ),
             ),
@@ -172,10 +166,27 @@ class _HomeShellState extends State<HomeShell> {
                       ),
             ),
             _QuickCircle(
-              label: 'Oyun\nDünyaları',
-              icon: Icons.sports_esports_rounded,
+              label: 'Yanlışlarım',
+              icon: Icons.lightbulb_rounded,
               color: const Color(0xFFF43F5E),
-              onTap: () => setState(() => _tab = 1),
+              onTap: () {
+                if (p.lastMistakes.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Henüz inceleyecek yanlış sorun yok!')),
+                  );
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => QuestionAnalysisScreen(
+                        title: 'Son Yanlışlarım',
+                        records: p.lastMistakes,
+                        initialOnlyWrong: true,
+                      ),
+                    ),
+                  );
+                }
+              },
             ),
             _QuickCircle(
               label: 'Sıralama',
@@ -186,17 +197,17 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         const SizedBox(height: 22),
-        _SectionHeader(number: '1', title: 'Öğren', subtitle: 'Konu anlatımlarını izle'),
+        _SectionHeader(number: '1', title: 'Pratik Yap', subtitle: 'Konu seç ve kolaydan zora çöz'),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: _BigRoadCard(
-                title: 'Video Dersler',
-                subtitle: '${kBilsemTopics.length} beceri • animasyonlu',
-                icon: Icons.movie_filter_rounded,
-                bg: const Color(0xFFF3E8FF),
-                accent: const Color(0xFF9333EA),
+                title: 'Konu Testleri',
+                subtitle: '16 farklı soru tipi',
+                icon: Icons.track_changes_rounded,
+                bg: const Color(0xFFE0F2FE),
+                accent: const Color(0xFF0284C7),
                 onTap: () => _openTopicPicker(context),
               ),
             ),
@@ -216,37 +227,20 @@ class _HomeShellState extends State<HomeShell> {
         const SizedBox(height: 18),
         _SectionHeader(number: '2', title: 'Oyna & Pekiştir', subtitle: 'Becerileri oyunla güçlendir'),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _BigRoadCard(
-                title: 'BİLSEM Oyunları',
-                subtitle: '9 dünya • 10 seviye',
-                icon: Icons.psychology_rounded,
-                bg: const Color(0xFFDCFCE7),
-                accent: const Color(0xFF16A34A),
-                onTap: () => setState(() => _tab = 1),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _BigRoadCard(
-                title: 'Konu Testleri',
-                subtitle: 'Kolaydan zora pratik',
-                icon: Icons.track_changes_rounded,
-                bg: const Color(0xFFE0F2FE),
-                accent: const Color(0xFF0284C7),
-                onTap: () => _openTopicPicker(context, openQuiz: true),
-              ),
-            ),
-          ],
+        _BigRoadCard(
+          title: 'BİLSEM Oyun Dünyaları',
+          subtitle: '9 dünya • gölge, matris, hafıza, kağıt katlama ve daha fazlası',
+          icon: Icons.psychology_rounded,
+          bg: const Color(0xFFDCFCE7),
+          accent: const Color(0xFF16A34A),
+          onTap: () => setState(() => _tab = 1),
         ),
         const SizedBox(height: 18),
-        _SectionHeader(number: '3', title: 'Kendini Dene', subtitle: 'Gerçek sınav gibi'),
+        _SectionHeader(number: '3', title: 'Kendini Dene', subtitle: '40 soruluk tam denemeler'),
         const SizedBox(height: 10),
         _BigRoadCard(
-          title: 'Deneme Sınavları & Analiz',
-          subtitle: 'Süreli denemeler, soru soru çözüm ve rapor',
+          title: 'Kolay • Orta • Zor Denemeler',
+          subtitle: '40 soruluk sınavlar ve soru sonu yanlış değerlendirmesi',
           icon: Icons.assignment_turned_in_rounded,
           bg: const Color(0xFFFCE7F3),
           accent: const Color(0xFFDB2777),
@@ -256,7 +250,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _openTopicPicker(BuildContext context, {bool openQuiz = false}) {
+  void _openTopicPicker(BuildContext context) {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -273,9 +267,7 @@ class _HomeShellState extends State<HomeShell> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => openQuiz
-                          ? QuizScreen(title: t.title, progress: widget.progress, questionCount: 10, filterTopicId: t.id)
-                          : LessonAnimationScreen(topic: t, progress: widget.progress),
+                      builder: (_) => QuizScreen(title: t.title, progress: widget.progress, questionCount: 10, filterTopicId: t.id),
                     ),
                   );
                 },
@@ -288,30 +280,31 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget _buildModesTab(BuildContext context) {
     final p = widget.progress;
-    final modes = [
-      ('1. Genel Deneme (20 Soru)', 20, 15 * 60, null),
-      ('Hız Maratonu (12 Soru)', 12, 6 * 60, null),
-      ('Üstten Görünüm & Küp Seti', 10, 7 * 60, 'top_view'),
-      ('Kağıt Katlama Denemesi', 10, 7 * 60, 'paper_fold'),
-      ('Görsel Hafıza Seti', 10, 5 * 60, 'memory_grid'),
-      ('Matris & Şifre Denemesi', 12, 9 * 60, 'matrix_3x3'),
+    final exams = [
+      ('Kolay Deneme Sınavı (40 Soru)', 40, 30 * 60, Difficulty.easy, const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+      ('Orta Deneme Sınavı (40 Soru)', 40, 30 * 60, Difficulty.medium, const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      ('Zor Deneme Sınavı (40 Soru)', 40, 30 * 60, Difficulty.hard, const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+      ('Karma Genel Deneme (20 Soru)', 20, 15 * 60, null, const Color(0xFFEDE9FE), const Color(0xFF6D28D9)),
+      ('Hız Maratonu (16 Soru • Tüm Tipler)', 16, 10 * 60, null, const Color(0xFFE0F2FE), const Color(0xFF0369A1)),
     ];
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const SizedBox(height: 8),
-        const Text('Deneme & Alternatif Modlar', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF3B0764))),
-        const SizedBox(height: 12),
-        ...modes.map(
+        const Text('Deneme Sınavları', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF3B0764))),
+        const SizedBox(height: 4),
+        const Text('Her sınavda tüm soru tiplerinden dengeli soru gelir; bitişte yanlışlarını görselli inceleyebilirsin.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+        const SizedBox(height: 14),
+        ...exams.map(
           (m) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
+            margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(
-              tileColor: Colors.white,
+              tileColor: m.$5,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text(m.$1, style: const TextStyle(fontWeight: FontWeight.w900)),
-              subtitle: Text('Süre: ${m.$3 ~/ 60} dakika • Otomatik geçiş aktif'),
-              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+              title: Text(m.$1, style: TextStyle(fontWeight: FontWeight.w900, color: m.$6)),
+              subtitle: Text('Süre: ${m.$3 ~/ 60} dk • ${m.$4 == null ? "Kolaydan zora" : "Sabit seviye"}'),
+              trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: m.$6),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -319,7 +312,7 @@ class _HomeShellState extends State<HomeShell> {
                     title: m.$1,
                     progress: p,
                     questionCount: m.$2,
-                    filterTopicId: m.$4,
+                    fixedDifficulty: m.$4,
                     isExam: true,
                     examDurationSeconds: m.$3,
                   ),
