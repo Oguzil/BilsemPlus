@@ -1,20 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'generator.dart';
 import 'models.dart';
-import 'visuals.dart';
+import 'question_bank.dart';
+import 'visual_widgets.dart';
 
 class QuizScreen extends StatefulWidget {
   final String title;
   final ProgressManager progress;
   final int questionCount;
   final String? filterTopicId;
-  final MainGroup? filterGroup;
-  final bool isDailyMission;
-  final bool isDailyExam;
-  final bool isMistakeReview;
-  final bool isSpeedMode;
-  final bool allowStepNav;
+  final bool isExam;
+  final int? examDurationSeconds;
+  final bool isDailyGeneral;
 
   const QuizScreen({
     super.key,
@@ -22,12 +19,9 @@ class QuizScreen extends StatefulWidget {
     required this.progress,
     required this.questionCount,
     this.filterTopicId,
-    this.filterGroup,
-    this.isDailyMission = false,
-    this.isDailyExam = false,
-    this.isMistakeReview = false,
-    this.isSpeedMode = false,
-    this.allowStepNav = false,
+    this.isExam = false,
+    this.examDurationSeconds,
+    this.isDailyGeneral = false,
   });
 
   @override
@@ -35,229 +29,469 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
-  late List<QuizQuestion> _questions;
+  late final List<BilsemQuestion> _questions;
+  final List<AnswerRecord> _records = [];
   int _index = 0;
   int? _selected;
-  int _correctCount = 0;
-  bool _showHint = false;
-  bool _showBubble = false;
-  bool _hideMemory = false;
-  bool _drawMode = false;
-  final List<List<Offset>> _strokes = [];
-  Timer? _memoryTimer;
-  Timer? _questionTimer;
-  Timer? _autoNextTimer;
-  int _secondsLeft = 45;
+  int _memoryLeft = 0;
+  int _examLeft = 0;
+  int _qElapsed = 0;
+  bool _advancing = false;
+  Timer? _ticker;
 
   @override
   void initState() {
     super.initState();
-    _questions = QuestionGenerator().generateSet(
+    _questions = QuestionBank.generate(
       count: widget.questionCount,
-      userLevel: widget.progress.level,
-      grade: widget.progress.grade,
-      specificTopicId: widget.filterTopicId,
-      specificGroup: widget.filterGroup,
-      mistakeTopics: widget.isMistakeReview ? widget.progress.mistakeTopicIds : null,
+      filterTopicId: widget.filterTopicId,
+      excludeIds: widget.progress.seenQuestionIds,
     );
-    _startTimersForQuestion();
+    widget.progress.markQuestionsSeen(_questions.map((q) => q.id));
+    _examLeft = widget.examDurationSeconds ?? 0;
+    _setupQuestion();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
-  @override
-  void dispose() {
-    _memoryTimer?.cancel();
-    _questionTimer?.cancel();
-    _autoNextTimer?.cancel();
-    super.dispose();
+  void _setupQuestion() {
+    _selected = null;
+    _advancing = false;
+    _qElapsed = 0;
+    final q = _questions[_index];
+    _memoryLeft = q.isMemoryQuestion ? 5 : 0;
   }
 
-  void _startTimersForQuestion() {
-    _memoryTimer?.cancel();
-    _questionTimer?.cancel();
-    _autoNextTimer?.cancel();
-    _hideMemory = false;
-    _secondsLeft = widget.isSpeedMode ? 60 : 45;
-
-    if (_questions[_index].isMemory) {
-      _memoryTimer = Timer(const Duration(seconds: 3), () {
-        if (mounted) setState(() => _hideMemory = true);
-      });
-    }
-
-    _questionTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      if (_secondsLeft <= 1) {
-        t.cancel();
-        if (_selected == null) _goNext();
-      } else {
-        setState(() => _secondsLeft--);
+  void _onTick() {
+    if (!mounted) return;
+    setState(() {
+      _qElapsed++;
+      if (_memoryLeft > 0) _memoryLeft--;
+      if (widget.isExam && widget.examDurationSeconds != null) {
+        if (_examLeft > 0) {
+          _examLeft--;
+        } else {
+          _finishAll();
+        }
       }
     });
   }
 
-  Future<void> _onTapOption(int i) async {
-    if (_selected != null) return;
-    _questionTimer?.cancel();
-
+  void _selectOption(int optIdx) {
+    if (_advancing) return;
     final q = _questions[_index];
-    final isCorrect = i == q.correctIndex;
+    if (q.isMemoryQuestion && _memoryLeft > 0) return;
+
     setState(() {
-      _selected = i;
-      _showBubble = true;
-      if (isCorrect) _correctCount++;
+      _selected = optIdx;
+      _advancing = true;
     });
 
-    await widget.progress.recordAnswer(
-      topicId: q.topicId,
-      group: q.group,
-      isCorrect: isCorrect,
-      isDailyMission: widget.isDailyMission,
-      isMistakeReview: widget.isMistakeReview,
-    );
-
-    final delay = isCorrect ? const Duration(milliseconds: 1150) : const Duration(milliseconds: 1850);
-    _autoNextTimer = Timer(delay, () {
-      if (mounted) _goNext();
-    });
-  }
-
-  void _goNext() {
-    _autoNextTimer?.cancel();
-    if (_index + 1 >= _questions.length) {
-      _finishQuiz();
-      return;
-    }
-    setState(() {
-      _index++;
-      _selected = null;
-      _showHint = false;
-      _showBubble = false;
-      _strokes.clear();
-      _drawMode = false;
-    });
-    _startTimersForQuestion();
-  }
-
-  Future<void> _finishQuiz() async {
-    _questionTimer?.cancel();
-    _autoNextTimer?.cancel();
-    if (widget.isDailyExam) await widget.progress.markDailyExamDone();
-    if (widget.isSpeedMode) await widget.progress.updateSpeedScore(_correctCount);
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: const Text('Harika İş!'),
-        content: Text('Doğru sayın: $_correctCount / ${_questions.length}\nSeviye: ${widget.progress.level}'),
-        actions: [
-          FilledButton(onPressed: () { Navigator.pop(context); Navigator.pop(context); }, child: const Text('Tamam')),
-        ],
+    _records.add(
+      AnswerRecord(
+        index: _index + 1,
+        topicId: q.topicId,
+        prompt: q.prompt,
+        explanation: q.explanation,
+        selectedIndex: optIdx,
+        correctIndex: q.correctIndex,
+        elapsedSeconds: _qElapsed,
       ),
     );
+
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      if (_index + 1 < _questions.length) {
+        setState(() {
+          _index++;
+          _setupQuestion();
+        });
+      } else {
+        _finishAll();
+      }
+    });
+  }
+
+  Future<void> _finishAll() async {
+    _ticker?.cancel();
+    while (_records.length < _questions.length) {
+      final i = _records.length;
+      final q = _questions[i];
+      _records.add(
+        AnswerRecord(
+          index: i + 1,
+          topicId: q.topicId,
+          prompt: q.prompt,
+          explanation: q.explanation,
+          selectedIndex: null,
+          correctIndex: q.correctIndex,
+          elapsedSeconds: 0,
+        ),
+      );
+    }
+
+    await widget.progress.recordSessionResult(
+      title: widget.title,
+      records: _records,
+      isExam: widget.isExam,
+      isDailyGeneral: widget.isDailyGeneral,
+    );
+
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResultSummaryScreen(
+          title: widget.title,
+          records: _records,
+          progress: widget.progress,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  String _fmtTime(int sec) {
+    final m = (sec ~/ 60).toString().padLeft(2, '0');
+    final s = (sec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   @override
   Widget build(BuildContext context) {
     final q = _questions[_index];
-    final isCorrect = _selected == q.correctIndex;
+    final hideOptions = q.isMemoryQuestion && _memoryLeft > 0;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F3FF),
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: const Color(0xFF6D28D9),
+        foregroundColor: Colors.white,
+        title: Text('${widget.title} (${_index + 1}/${_questions.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         actions: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(right: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: _secondsLeft <= 10 ? const Color(0xFFFEE2E2) : const Color(0xFFDBEAFE),
-                borderRadius: BorderRadius.circular(12),
+          if (widget.isExam && widget.examDurationSeconds != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
+                  child: Text('⏱ ${_fmtTime(_examLeft)}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
               ),
-              child: Text('⏱ $_secondsLeft sn', style: TextStyle(fontWeight: FontWeight.w800, color: _secondsLeft <= 10 ? const Color(0xFFDC2626) : const Color(0xFF1D4ED8))),
             ),
-          ),
-          IconButton(icon: Icon(_drawMode ? Icons.edit_off_rounded : Icons.draw_rounded, color: _drawMode ? Colors.red : null), onPressed: () => setState(() => _drawMode = !_drawMode)),
         ],
       ),
-      body: Stack(
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          ListView(
+          LinearProgressIndicator(
+            value: (_index + 1) / _questions.length,
+            backgroundColor: const Color(0xFFDDD6FE),
+            valueColor: const AlwaysStoppedAnimation(Color(0xFF7C3AED)),
+          ),
+          const SizedBox(height: 12),
+          Container(
             padding: const EdgeInsets.all(16),
-            children: [
-              LinearProgressIndicator(value: (_index + 1) / _questions.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
-              const SizedBox(height: 10),
-              Text('Soru ${_index + 1} / ${_questions.length}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF475569))),
-              const SizedBox(height: 6),
-              Text(q.prompt, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 14),
-              if (q.questionVisual != null)
-                Center(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFDDD6FE), width: 2),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  q.prompt,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF3B0764)),
+                ),
+                const SizedBox(height: 14),
+                QuestionVisualCard(question: q, hideMemoryContent: false),
+                if (hideOptions) ...[
+                  const SizedBox(height: 10),
+                  Text('Şıklar $_memoryLeft sn sonra açılacak...', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (!hideOptions)
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 1.05,
+              ),
+              itemCount: 4,
+              itemBuilder: (_, i) {
+                Color border = const Color(0xFFDDD6FE);
+                Color bg = Colors.white;
+                if (_selected != null) {
+                  if (i == q.correctIndex) {
+                    border = const Color(0xFF16A34A);
+                    bg = const Color(0xFFDCFCE7);
+                  } else if (i == _selected) {
+                    border = const Color(0xFFDC2626);
+                    bg = const Color(0xFFFEE2E2);
+                  }
+                }
+                return InkWell(
+                  onTap: () => _selectOption(i),
+                  borderRadius: BorderRadius.circular(20),
                   child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2E8F0), width: 2)),
-                    child: _hideMemory ? const SizedBox(width: 210, height: 210, child: Center(child: Text('Süre doldu!\nHatırladığını seç.', textAlign: TextAlign.center))) : VisualRenderer(spec: q.questionVisual!, size: 210),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: border, width: 2.5),
+                    ),
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(q.optionLabels[i], style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                        ),
+                        Expanded(child: Center(child: OptionVisualContent(question: q, index: i))),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ResultSummaryScreen extends StatelessWidget {
+  final String title;
+  final List<AnswerRecord> records;
+  final ProgressManager progress;
+
+  const ResultSummaryScreen({
+    super.key,
+    required this.title,
+    required this.records,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final correct = records.where((r) => r.isCorrect).length;
+    final total = records.length;
+    final pct = total == 0 ? 0 : (correct * 100 ~/ total);
+    final stars = pct >= 85 ? 3 : (pct >= 60 ? 2 : 1);
+    final xp = correct * 15 + (pct >= 70 ? 40 : 10);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F3FF),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            children: [
+              const Spacer(),
+              const Text('🏆', style: TextStyle(fontSize: 64)),
+              const SizedBox(height: 6),
+              Text(title, style: const TextStyle(color: Color(0xFF6D28D9), fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(
+                pct >= 70 ? 'Harika gidiyorsun!' : 'Güzel antrenman!',
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF2E1065)),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  3,
+                  (i) => Icon(
+                    Icons.star_rounded,
+                    size: 40,
+                    color: i < stars ? const Color(0xFFFACC15) : const Color(0xFFCBD5E1),
                   ),
                 ),
-              const SizedBox(height: 16),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: q.options.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.15),
-                itemBuilder: (context, i) {
-                  Color border = const Color(0xFFE2E8F0);
-                  Color bg = Colors.white;
-                  if (_selected != null) {
-                    if (i == q.correctIndex) { border = const Color(0xFF16A34A); bg = const Color(0xFFF0FDF4); }
-                    else if (i == _selected) { border = const Color(0xFFEF4444); bg = const Color(0xFFFEF2F2); }
-                  }
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => _onTapOption(i),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: border, width: 2.5)),
-                      child: Center(child: VisualRenderer(spec: q.options[i], size: 115)),
-                    ),
-                  );
-                },
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(child: _StatBox(title: 'Doğru', value: '$correct/$total', icon: '✅')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _StatBox(title: 'Başarı', value: '%$pct', icon: '📈')),
+                ],
               ),
               const SizedBox(height: 12),
-              if (_showHint)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF9C3), borderRadius: BorderRadius.circular(14)),
-                  child: Text('İpucu: ${q.explanation}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(18)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Text('Kazanılan XP: +$xp', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                    Text('Toplam Kupa: ${progress.trophies}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                  ],
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(onPressed: () => setState(() => _showHint = true), icon: const Icon(Icons.lightbulb_outline_rounded), label: const Text('İpucu Göster')),
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7C3AED),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => QuestionAnalysisScreen(title: title, records: records)),
+                  ),
+                  child: const Text('Cevaplarıma Bak', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF4C1D95),
+                    side: const BorderSide(color: Color(0xFFC4B5FD), width: 2),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  ),
+                  onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+                  child: const Text('Ana Sayfaya Dön', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
               ),
             ],
           ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 260),
-            right: _showBubble ? 14 : -340,
-            bottom: 24,
-            child: IgnorePointer(
-              ignoring: !_showBubble,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 300),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(color: isCorrect ? const Color(0xFF14532D) : const Color(0xFF1E293B), borderRadius: BorderRadius.circular(18)),
-                child: Text(q.explanation, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
-              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  final String title;
+  final String value;
+  final String icon;
+  const _StatBox({required this.title, required this.value, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 24)),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF3B0764))),
+          Text(title, style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class QuestionAnalysisScreen extends StatelessWidget {
+  final String title;
+  final List<AnswerRecord> records;
+
+  const QuestionAnalysisScreen({super.key, required this.title, required this.records});
+
+  @override
+  Widget build(BuildContext context) {
+    final correct = records.where((r) => r.isCorrect).length;
+    final wrong = records.where((r) => !r.isCorrect && !r.isBlank).length;
+    final blank = records.where((r) => r.isBlank).length;
+    final pct = records.isEmpty ? 0 : (correct * 100 ~/ records.length);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F3FF),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF6D28D9),
+        foregroundColor: Colors.white,
+        title: Text('$title • Sonuç Analizi', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Text('%$pct', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
+                Text('✅ $correct', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text('❌ $wrong', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text('➖ $blank', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ],
             ),
           ),
-          if (_drawMode)
-            Positioned.fill(
-              child: GestureDetector(
-                onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
-                onPanUpdate: (d) => setState(() => _strokes.last.add(d.localPosition)),
-                child: CustomPaint(painter: ScratchpadPainter(_strokes)),
+          const SizedBox(height: 12),
+          ...records.map((r) {
+            final color = r.isCorrect
+                ? const Color(0xFF16A34A)
+                : (r.isBlank ? const Color(0xFFD97706) : const Color(0xFFDC2626));
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: color.withValues(alpha: 0.45), width: 1.5),
               ),
-            ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('Soru ${r.index}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3B0764))),
+                      const Spacer(),
+                      Text(
+                        r.isCorrect ? 'DOĞRU' : (r.isBlank ? 'BOŞ' : 'YANLIŞ'),
+                        style: TextStyle(fontWeight: FontWeight.w900, color: color),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Cevabın: ${r.selectedLetter}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(child: Text('Doğru: ${r.correctLetter}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                      TextButton(
+                        onPressed: () => showModalBottomSheet(
+                          context: context,
+                          builder: (_) => Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Soru ${r.index} Çözümü', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 8),
+                                Text(r.explanation),
+                              ],
+                            ),
+                          ),
+                        ),
+                        child: const Text('💡 Çözüm'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
