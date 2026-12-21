@@ -206,7 +206,7 @@ class QuestionVisualCard extends StatelessWidget {
         );
 
       case QuestionKind.oddOneOut:
-        final items = (question.payload['items'] as List).cast>();
+        final items = question.payload['items'] as List;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: items
