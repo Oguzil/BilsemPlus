@@ -45,7 +45,13 @@ class _SpaceGlowPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(size.width * 0.85, size.height * 0.12),
       size.width * 0.55,
-      Paint()..shader = g1.createShader(Rect.fromCircle(center: Offset(size.width * 0.85, size.height * 0.12), radius: size.width * 0.55)),
+      Paint()
+        ..shader = g1.createShader(
+          Rect.fromCircle(
+            center: Offset(size.width * 0.85, size.height * 0.12),
+            radius: size.width * 0.55,
+          ),
+        ),
     );
 
     final g2 = RadialGradient(
@@ -54,7 +60,13 @@ class _SpaceGlowPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(size.width * 0.12, size.height * 0.36),
       size.width * 0.42,
-      Paint()..shader = g2.createShader(Rect.fromCircle(center: Offset(size.width * 0.12, size.height * 0.36), radius: size.width * 0.42)),
+      Paint()
+        ..shader = g2.createShader(
+          Rect.fromCircle(
+            center: Offset(size.width * 0.12, size.height * 0.36),
+            radius: size.width * 0.42,
+          ),
+        ),
     );
 
     final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.45);
@@ -115,7 +127,7 @@ class TrophyBadgeItem {
   final String subtitle;
   final Color primary;
   final Color secondary;
-  final int shape; // 0: kupa, 1: yıldız madalya, 2: roket rozet, 3: taç
+  final int shape;
   final bool unlocked;
 
   const TrophyBadgeItem({
@@ -236,11 +248,19 @@ class TrophyShowcaseCard extends StatelessWidget {
                   children: [
                     const Text(
                       '3D Kupa & Rozet Koleksiyonu',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF2E1065)),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2E1065),
+                      ),
                     ),
                     Text(
                       '$unlockedCount / ${badges.length} rozet açıldı • ${pm.trophies} kupa puanı',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6D28D9)),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF6D28D9),
+                      ),
                     ),
                   ],
                 ),
@@ -300,7 +320,11 @@ class TrophyShowcaseCard extends StatelessWidget {
                       b.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -337,14 +361,12 @@ class _TrophyMedalPainter extends CustomPainter {
     final paint = Paint()
       ..shader = grad.createShader(Rect.fromCircle(center: c, radius: 24));
 
-    // Alt 3D gölge
     canvas.drawOval(
       Rect.fromCenter(center: Offset(c.dx, size.height - 5), width: 32, height: 7),
       Paint()..color = Colors.black.withValues(alpha: 0.16),
     );
 
     if (shape == 0) {
-      // 3D Kupa
       final cup = Path()
         ..moveTo(c.dx - 13, c.dy - 14)
         ..lineTo(c.dx + 13, c.dy - 14)
@@ -356,15 +378,33 @@ class _TrophyMedalPainter extends CustomPainter {
         ..lineTo(c.dx - 9, c.dy + 3)
         ..close();
       canvas.drawPath(cup, paint);
-      canvas.drawPath(cup, Paint()..color = Colors.white.withValues(alpha: 0.45)..style = PaintingStyle.stroke..strokeWidth = 1.4);
+      canvas.drawPath(
+        cup,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     } else if (shape == 1) {
-      // 3D Madalya
       canvas.drawCircle(c, 15, paint);
-      canvas.drawCircle(c, 15, Paint()..color = Colors.white.withValues(alpha: 0.5)..style = PaintingStyle.stroke..strokeWidth = 1.6);
-      canvas.drawCircle(Offset(c.dx - 4, c.dy - 4), 4, Paint()..color = Colors.white.withValues(alpha: 0.4));
+      canvas.drawCircle(
+        c,
+        15,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      canvas.drawCircle(
+        Offset(c.dx - 4, c.dy - 4),
+        4,
+        Paint()..color = Colors.white.withValues(alpha: 0.4),
+      );
     } else if (shape == 2) {
-      // 3D Roket Rozet
-      final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 28, height: 28), const Radius.circular(10));
+      final rr = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: c, width: 28, height: 28),
+        const Radius.circular(10),
+      );
       canvas.drawRRect(rr, paint);
       final rocket = Path()
         ..moveTo(c.dx, c.dy - 10)
@@ -374,7 +414,6 @@ class _TrophyMedalPainter extends CustomPainter {
         ..close();
       canvas.drawPath(rocket, Paint()..color = Colors.white);
     } else {
-      // 3D Altın Taç
       final crown = Path()
         ..moveTo(c.dx - 16, c.dy + 10)
         ..lineTo(c.dx - 18, c.dy - 8)
@@ -385,7 +424,13 @@ class _TrophyMedalPainter extends CustomPainter {
         ..lineTo(c.dx + 16, c.dy + 10)
         ..close();
       canvas.drawPath(crown, paint);
-      canvas.drawPath(crown, Paint()..color = Colors.white.withValues(alpha: 0.5)..style = PaintingStyle.stroke..strokeWidth = 1.4);
+      canvas.drawPath(
+        crown,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     }
 
     if (locked) {
