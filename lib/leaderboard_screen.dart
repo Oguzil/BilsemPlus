@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'avatars.dart';
 import 'models.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -18,7 +19,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final userRank = entries.indexWhere((e) => e.isUser) + 1;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F3FF),
+      backgroundColor: const Color(0xFFFFFBF0),
       appBar: AppBar(
         backgroundColor: const Color(0xFF6D28D9),
         foregroundColor: Colors.white,
@@ -67,20 +68,22 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 final xp = _weekly ? e.weeklyXp : e.dailyXp;
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: e.isUser ? const Color(0xFFDDD6FE) : Colors.white,
+                    color: e.isUser ? const Color(0xFFEDE9FE) : Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: e.isUser ? const Color(0xFF7C3AED) : const Color(0xFFEDE9FE),
+                      color: e.isUser ? const Color(0xFF7C3AED) : const Color(0xFFF1F5F9),
                       width: e.isUser ? 2 : 1,
                     ),
                   ),
                   child: Row(
                     children: [
-                      Text('#${i + 1}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
-                      const SizedBox(width: 10),
-                      Text(e.avatarEmoji, style: const TextStyle(fontSize: 22)),
+                      SizedBox(
+                        width: 30,
+                        child: Text('#${i + 1}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
+                      ),
+                      StyledAvatar(index: e.avatarIndex, size: 38),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
