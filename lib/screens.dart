@@ -18,7 +18,7 @@ class ExamHubTab extends StatelessWidget {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
         Container(
           padding: const EdgeInsets.all(20),
@@ -176,7 +176,7 @@ class _ParentReportTabState extends State<ParentReportTab> {
     final weakest = sortedTopics.first;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
         Container(
           padding: const EdgeInsets.all(16),
