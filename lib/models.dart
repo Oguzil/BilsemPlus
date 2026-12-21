@@ -455,7 +455,6 @@ class ProgressManager extends ChangeNotifier {
 
     final entries = <LeaderboardEntry>[];
     for (int i = 0; i < _botNames.length; i++) {
-      // 6-7 yaş standart ortalama: %52 - %76 doğruluk, orta seviye XP
       final acc = 0.52 + rand.nextDouble() * 0.24;
       final baseDaily = 60 + rand.nextInt(270);
       final baseWeekly = baseDaily * (2 + rand.nextInt(4)) + rand.nextInt(280);
