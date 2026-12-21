@@ -26,22 +26,22 @@ class BilsemTopic {
 const kBilsemTopics = [
   BilsemTopic(
     id: 'top_view',
-    title: 'Üstten Görünüm',
-    subtitle: 'Yan profil halka kule ve 3D küpler',
+    title: 'Üstten Görünüm & Küpler',
+    subtitle: 'Halka kule, 3D küp bloğu ve küp sayma',
     color: Color(0xFF7C3AED),
     icon: Icons.layers_rounded,
   ),
   BilsemTopic(
     id: 'shadow',
     title: 'Gölge Eşleştirme',
-    subtitle: 'Renkli–beyaz katmanlı gölge bulma',
+    subtitle: 'Roket, robot, kale ve katmanlı gölgeler',
     color: Color(0xFF0F172A),
     icon: Icons.contrast_rounded,
   ),
   BilsemTopic(
     id: 'paper_fold',
-    title: 'Kağıt Katlama',
-    subtitle: 'Kat yönü okları ve simetrik delikler',
+    title: 'Kağıt Katlama & Simetri',
+    subtitle: 'Kat yönü, delikler ve ayna simetrisi',
     color: Color(0xFFEA580C),
     icon: Icons.content_cut_rounded,
   ),
@@ -55,7 +55,7 @@ const kBilsemTopics = [
   BilsemTopic(
     id: 'matrix',
     title: 'Matris & Birleştirme',
-    subtitle: '3×3 üst üste binme ve bölmeli matris',
+    subtitle: '3×3 üst üste binme, XOR ve birleştirme',
     color: Color(0xFF5B21B6),
     icon: Icons.apps_rounded,
   ),
@@ -75,15 +75,15 @@ const kBilsemTopics = [
   ),
   BilsemTopic(
     id: 'pattern_fill',
-    title: 'Desen Tamamlama',
-    subtitle: 'Büyük tabloda eksik 2×2 parça',
+    title: 'Desen & Parça-Bütün',
+    subtitle: 'Eksik parça ve bütün oluşturma',
     color: Color(0xFFDB2777),
     icon: Icons.extension_rounded,
   ),
   BilsemTopic(
     id: 'number_cipher',
     title: 'Sayı, Terazi & Şifre',
-    subtitle: 'Örüntü, denge ve harf-rakam şifre',
+    subtitle: 'Örüntü, denge ve harf-rakam/sembol şifre',
     color: Color(0xFF0D9488),
     icon: Icons.password_rounded,
   ),
@@ -92,8 +92,10 @@ const kBilsemTopics = [
 enum QuestionKind {
   topViewRings,
   topViewCubes,
+  cubeCount,
   shadowLayers,
   paperFold,
+  mirrorSymmetry,
   memoryGrid,
   matrix3x3,
   matrixOverlay,
@@ -103,6 +105,7 @@ enum QuestionKind {
   shapeRotationRule,
   cubeFace,
   patternCompletion,
+  partWhole,
   balanceLines,
   numberBoxes,
   cipherMatch,
@@ -339,8 +342,8 @@ class ProgressManager extends ChangeNotifier {
 
   Future<void> markQuestionsSeen(Iterable<String> ids) async {
     seenQuestionIds.addAll(ids);
-    if (seenQuestionIds.length > 600) {
-      seenQuestionIds = seenQuestionIds.skip(seenQuestionIds.length - 600).toSet();
+    if (seenQuestionIds.length > 1500) {
+      seenQuestionIds = seenQuestionIds.skip(seenQuestionIds.length - 1500).toSet();
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_kSeenIds, seenQuestionIds.toList());
