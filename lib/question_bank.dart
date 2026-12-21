@@ -55,8 +55,8 @@ class QuestionBank {
   static BilsemQuestion _topViewRings(int seq) {
     const palette = [0xFFEF4444, 0xFF22C55E, 0xFF3B82F6, 0xFFEAB308];
     final rings = List<int>.from(palette)..shuffle(_rng);
-    final correct = List<int>.from(rings); // dıştan içe
-    final wrong1 = List<int>.from(rings.reversed); // içten dışa
+    final correct = List<int>.from(rings);
+    final wrong1 = List<int>.from(rings.reversed);
     final wrong2 = [rings[0], rings[2], rings[1], rings[3]];
     final wrong3 = [rings[1], rings[0], rings[2], rings[3]];
     final opts = [correct, wrong1, wrong2, wrong3]..shuffle(_rng);
@@ -72,20 +72,25 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'rings': rings},
-      optionPayloads: opts.map((o) => {'rings': o}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'rings': o}).toList(),
     );
   }
 
   static BilsemQuestion _topViewCubes(int seq) {
     const colors = [0xFF38BDF8, 0xFFFACC15, 0xFF4F46E5, 0xFF22C55E, 0xFFF97316, 0xFFA855F7];
     final isL = seq % 3 == 0;
-    final grid = List.generate(4, (_) => colors[_rng.nextInt(colors.length)]);
-    if (isL) grid[3] = 0x00000000; // L-form boş hücre
+    final grid = List<int>.generate(4, (_) => colors[_rng.nextInt(colors.length)]);
+    if (isL) grid[3] = 0x00000000;
 
-    final opts = <List<int>>[List.from(grid)];
-    while (opts.length < 4) {
-      final cand = List.from(grid)..shuffle(_rng);
+    final opts = <List<int>>[List<int>.from(grid)];
+    int safety = 0;
+    while (opts.length < 4 && safety < 40) {
+      safety++;
+      final List<int> cand = List<int>.from(grid)..shuffle(_rng);
       if (!opts.any((o) => _listEq(o, cand))) opts.add(cand);
+    }
+    while (opts.length < 4) {
+      opts.add(List<int>.from(grid));
     }
     opts.shuffle(_rng);
     final ans = opts.indexWhere((o) => _listEq(o, grid));
@@ -100,7 +105,7 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'grid': grid, 'isL': isL},
-      optionPayloads: opts.map((o) => {'grid': o, 'isL': isL}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'grid': o, 'isL': isL}).toList(),
     );
   }
 
@@ -118,7 +123,7 @@ class QuestionBank {
     final ans = vals.indexOf(correct);
 
     return BilsemQuestion(
-      id: 'bal_${seq}_${apple}_${pear}',
+      id: 'bal_${seq}_${apple}_$pear',
       topicId: 'balance',
       kind: QuestionKind.balanceLines,
       prompt: 'Terazi dengede olduğuna göre ? kaç kg olmalıdır?',
@@ -133,7 +138,7 @@ class QuestionBank {
           '🍎 + 🍐 = ? kg',
         ],
       },
-      optionPayloads: vals.map((v) => {'text': '$v kg'}).toList(),
+      optionPayloads: vals.map((v) => <String, dynamic>{'text': '$v kg'}).toList(),
     );
   }
 
@@ -169,7 +174,7 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'boxes': shown},
-      optionPayloads: vals.map((v) => {'text': '$v'}).toList(),
+      optionPayloads: vals.map((v) => <String, dynamic>{'text': '$v'}).toList(),
     );
   }
 
@@ -178,7 +183,7 @@ class QuestionBank {
     while (active.length < 5) {
       active.add(_rng.nextInt(16));
     }
-    final opts = <Set<int>>[Set.from(active)];
+    final opts = <Set<int>>[Set<int>.from(active)];
     while (opts.length < 4) {
       final copy = Set<int>.from(active);
       final removeIdx = copy.elementAt(_rng.nextInt(copy.length));
@@ -205,15 +210,14 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'active': active.toList()},
-      optionPayloads: opts.map((o) => {'active': o.toList()}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'active': o.toList()}).toList(),
       isMemoryQuestion: true,
     );
   }
 
   static BilsemQuestion _paperFold(int seq) {
-    // 0: sol-üst, 1: sağ-üst, 2: sol-alt, 3: sağ-alt
     final hole = _rng.nextInt(4);
-    final folds = seq % 2 == 0 ? 2 : 1; // 1: yatay/dikey 2 delik, 2: dörde katlama 4 delik
+    final folds = seq % 2 == 0 ? 2 : 1;
     final holes = folds == 2
         ? [0, 1, 2, 3]
         : (hole < 2 ? [0, 1] : [2, 3]);
@@ -229,7 +233,7 @@ class QuestionBank {
       if (!unique.any((u) => _listEq(u, o))) unique.add(o);
     }
     while (unique.length < 4) {
-      final cand = [_rng.nextInt(4), (_rng.nextInt(4) + 1) % 4];
+      final cand = <int>[_rng.nextInt(4), (_rng.nextInt(4) + 1) % 4];
       if (!unique.any((u) => _listEq(u, cand))) unique.add(cand);
     }
     unique.shuffle(_rng);
@@ -247,18 +251,18 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'hole': hole, 'folds': folds, 'steps': ['1. Katlama', '2. Delme']},
-      optionPayloads: unique.map((u) => {'holes': u}).toList(),
+      optionPayloads: unique.map((u) => <String, dynamic>{'holes': u}).toList(),
     );
   }
 
   static BilsemQuestion _patternCompletion(int seq) {
     const bgColors = [0xFFF472B6, 0xFFFACC15, 0xFF2DD4BF, 0xFF60A5FA];
     const kiteColors = [0xFF7C3AED, 0xFFEF4444, 0xFF10B981, 0xFF2563EB];
-    final correct = List.generate(4, (i) => [bgColors[i], kiteColors[(i + seq) % 4]]);
-    final w1 = [correct[1], correct[0], correct[2], correct[3]];
-    final w2 = [correct[0], correct[2], correct[1], correct[3]];
-    final w3 = [correct[3], correct[2], correct[1], correct[0]];
-    final opts = [correct, w1, w2, w3]..shuffle(_rng);
+    final correct = List.generate(4, (i) => <int>[bgColors[i], kiteColors[(i + seq) % 4]]);
+    final w1 = <List<int>>[correct[1], correct[0], correct[2], correct[3]];
+    final w2 = <List<int>>[correct[0], correct[2], correct[1], correct[3]];
+    final w3 = <List<int>>[correct[3], correct[2], correct[1], correct[0]];
+    final opts = <List<List<int>>>[correct, w1, w2, w3]..shuffle(_rng);
     final ans = opts.indexWhere((o) => _deepEq(o, correct));
 
     return BilsemQuestion(
@@ -271,13 +275,13 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'cells': correct},
-      optionPayloads: opts.map((o) => {'cells': o}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'cells': o}).toList(),
     );
   }
 
   static BilsemQuestion _cubeFace(int seq) {
     const palette = [0xFF8B5CF6, 0xFF14B8A6, 0xFFFACC15, 0xFFF87171];
-    final topColor = 0xFF38BDF8;
+    const topColor = 0xFF38BDF8;
     final cycle = List<int>.from(palette)..shuffle(_rng);
     final answer = cycle[seq % 4];
     final opts = List<int>.from(palette)..shuffle(_rng);
@@ -293,7 +297,7 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'top': topColor, 'cycle': cycle},
-      optionPayloads: opts.map((c) => {'color': c}).toList(),
+      optionPayloads: opts.map((c) => <String, dynamic>{'color': c}).toList(),
     );
   }
 
@@ -322,20 +326,22 @@ class QuestionBank {
         ],
         'target': 'UKM',
       },
-      optionPayloads: opts.map((o) => {'text': o}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'text': o}).toList(),
     );
   }
 
   static BilsemQuestion _visualAnalogy(int seq) {
     final isKite = seq % 2 == 0;
     final color = isKite ? 0xFFF87171 : 0xFF38BDF8;
-    final opts = [
+    final opts = <OptionPayload>[
       {'shape': isKite ? 'kite' : 'balloon', 'color': color, 'scale': 0.55},
       {'shape': isKite ? 'balloon' : 'kite', 'color': 0xFFF87171, 'scale': 0.55},
       {'shape': isKite ? 'balloon' : 'kite', 'color': color, 'scale': 0.55},
       {'shape': isKite ? 'kite' : 'balloon', 'color': color, 'scale': 1.0},
     ]..shuffle(_rng);
-    final ans = opts.indexWhere((o) => o['shape'] == (isKite ? 'kite' : 'balloon') && o['scale'] == 0.55);
+    final ans = opts.indexWhere(
+      (o) => o['shape'] == (isKite ? 'kite' : 'balloon') && o['scale'] == 0.55,
+    );
 
     return BilsemQuestion(
       id: 'ana_${seq}_$isKite',
@@ -352,18 +358,18 @@ class QuestionBank {
   }
 
   static BilsemQuestion _matrix3x3(int seq) {
-    final fillColor = 0xFF14B8A6;
+    const fillColor = 0xFF14B8A6;
     final cells = List.generate(
       9,
-      (i) => List.generate(4, (j) => (i + j + seq) % 3 == 0 ? 1 : 0),
+      (i) => List<int>.generate(4, (j) => (i + j + seq) % 3 == 0 ? 1 : 0),
     );
     final target = cells[8];
-    final wrongs = [
+    final wrongs = <List<int>>[
       target.reversed.toList(),
       [target[1], target[0], target[3], target[2]],
       [1, 1, 1, 1],
     ];
-    final opts = [target, ...wrongs]..shuffle(_rng);
+    final opts = <List<int>>[target, ...wrongs]..shuffle(_rng);
     final ans = opts.indexWhere((o) => _listEq(o, target));
 
     return BilsemQuestion(
@@ -376,11 +382,11 @@ class QuestionBank {
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'cells': cells, 'color': fillColor},
-      optionPayloads: opts.map((o) => {'sub': o, 'color': fillColor}).toList(),
+      optionPayloads: opts.map((o) => <String, dynamic>{'sub': o, 'color': fillColor}).toList(),
     );
   }
 
-  static bool _listEq(List a, List b) {
+  static bool _listEq(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
     for (int i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
