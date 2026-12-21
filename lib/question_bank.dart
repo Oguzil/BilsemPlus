@@ -6,7 +6,11 @@ class QuestionBank {
   static final Random _rng = Random();
 
   static const Map<String, List<QuestionKind>> _topicKinds = {
-    'top_view': [QuestionKind.topViewRings, QuestionKind.topViewCubes, QuestionKind.cubeCount],
+    'top_view': [
+      QuestionKind.topViewRings,
+      QuestionKind.topViewCubes,
+      QuestionKind.cubeCount,
+    ],
     'shadow': [QuestionKind.shadowLayers],
     'paper_fold': [QuestionKind.paperFold, QuestionKind.mirrorSymmetry],
     'memory_grid': [QuestionKind.memoryGrid],
@@ -35,7 +39,6 @@ class QuestionBank {
         ? List<QuestionKind>.from(_topicKinds[filterTopicId]!)
         : List<QuestionKind>.from(QuestionKind.values);
 
-    // Dengeli tur (round-robin)
     final schedule = <QuestionKind>[];
     while (schedule.length < count) {
       final batch = List<QuestionKind>.from(poolKinds)..shuffle(_rng);
@@ -45,13 +48,12 @@ class QuestionBank {
 
     final list = <BilsemQuestion>[];
     final usedFingerprints = <String>{...excludeIds};
-    // Sınav içi alt-şablon sayacı: aynı tip tekrar geldiğinde farklı alt-şablon zorunlu
     final variantCounter = <QuestionKind, int>{};
 
     for (int i = 0; i < selectedKinds.length; i++) {
       final diff = fixedDifficulty ?? _progressiveDifficulty(i, count);
       final kind = selectedKinds[i];
-      final vIdx = variantCounter[kind] ?? 0;
+      final vIdx = (variantCounter[kind] ?? 0) + _rng.nextInt(4);
       variantCounter[kind] = vIdx + 1;
 
       BilsemQuestion q = _buildKind(kind, diff, vIdx);
@@ -136,7 +138,6 @@ class QuestionBank {
     return (result, ansIdx);
   }
 
-  // 1. Halka Kule (3, 4 veya 5 halkalı)
   static BilsemQuestion _topViewRings(Difficulty diff, int variant) {
     const palette = [0xFFEF4444, 0xFF22C55E, 0xFF3B82F6, 0xFFEAB308, 0xFFA855F7, 0xFFF97316];
     final count = diff == Difficulty.easy ? 3 : (diff == Difficulty.medium ? 4 : 5);
@@ -151,7 +152,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'rings': rings}, candidates);
 
     return BilsemQuestion(
-      id: 'tv_ring_${count}_${rings.join("_")}',
+      id: 'tv_ring_${count}_${rings.join("_")}_${_rng.nextInt(99)}',
       topicId: 'top_view',
       kind: QuestionKind.topViewRings,
       difficulty: diff,
@@ -165,49 +166,57 @@ class QuestionBank {
     );
   }
 
-  // 2. 3D Küp Bloğu Üstten Görünüm
   static BilsemQuestion _topViewCubes(Difficulty diff, int variant) {
-    const colors = [0xFF38BDF8, 0xFFFACC15, 0xFF4F46E5, 0xFF22C55E, 0xFFF97316, 0xFFEC4899];
-    final picked = List<int>.from(colors)..shuffle(_rng);
-    final grid = picked.take(4).toList();
-    if (variant % 2 == 1 || diff != Difficulty.easy) {
-      grid[_rng.nextInt(4)] = 0x00000000;
+    const colors = [0xFF38BDF8, 0xFFFACC15, 0xFFA855F7, 0xFF22C55E, 0xFFF97316, 0xFFEC4899];
+    final size = diff == Difficulty.easy ? 2 : 3;
+    final total = size * size;
+
+    final heights = List<int>.filled(total, 0);
+    final topColors = List<int>.filled(total, 0x00000000);
+    for (int r = 0; r < size; r++) {
+      for (int c = 0; c < size; c++) {
+        final idx = r * size + c;
+        final minH = r == 0 ? 2 : 1;
+        final h = minH + _rng.nextInt(2);
+        heights[idx] = h;
+        topColors[idx] = colors[(idx + variant + _rng.nextInt(colors.length)) % colors.length];
+      }
     }
 
     final candidates = <OptionPayload>[];
     for (int k = 0; k < 30; k++) {
-      final cand = List<int>.from(grid)..shuffle(_rng);
-      candidates.add({'grid': cand});
+      final cand = List<int>.from(topColors)..shuffle(_rng);
+      candidates.add({'size': size, 'grid': cand});
     }
-    final (opts, ans) = _packUniqueOptions({'grid': grid}, candidates);
+    final (opts, ans) = _packUniqueOptions({'size': size, 'grid': topColors}, candidates);
 
     return BilsemQuestion(
-      id: 'tv_cube_${grid.map((e) => e == 0 ? 0 : 1).join()}_${grid.first}',
+      id: 'tv_cube_${size}_${topColors.join("_")}_${_rng.nextInt(99)}',
       topicId: 'top_view',
       kind: QuestionKind.topViewCubes,
       difficulty: diff,
-      prompt: '3D küp bloğuna tam yukarıdan bakınca hangi renk ızgarası görünür?',
-      hint: 'Her küpün üst yüzündeki rengi 2×2 karedeki kendi konumuna yerleştir.',
-      explanation: 'Üstten bakışta küplerin yalnızca üst yüzleri görünür; her küpün rengi kendi köşesindeki kareye denk gelir.',
+      prompt: 'Çok katlı ${size}×${size} küp bloğuna tam yukarıdan bakınca hangi renk düzeni görünür?',
+      hint: 'Her sütunun en tepesindeki küpün rengini ${size}×${size} tabloya yerleştir.',
+      explanation: 'Üstten bakışta arka ve ön kulelerin yalnızca en üstteki küplerinin rengi görünür.',
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
-      payload: {'grid': grid},
+      payload: {'size': size, 'heights': heights, 'grid': topColors},
       optionPayloads: opts,
     );
   }
 
-  // 3. YENİ: 3D Küp Sayma (3x3 taban, 1-3 kat yükseklik haritası)
   static BilsemQuestion _cubeCount(Difficulty diff, int variant) {
-    final maxH = diff == Difficulty.easy ? 2 : 3;
     final heights = List<int>.filled(9, 0);
-    final activeCols = diff == Difficulty.easy ? 4 : (diff == Difficulty.medium ? 5 : 6);
-    final indices = List<int>.generate(9, (i) => i)..shuffle(_rng);
-    int total = 0;
-    for (int i = 0; i < activeCols; i++) {
-      final h = 1 + _rng.nextInt(maxH);
-      heights[indices[i]] = h;
-      total += h;
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        final base = r == 0 ? 3 : (r == 1 ? 2 : 1);
+        final hasCube = (r == 0 && c == 0) ? true : _rng.nextInt(10) < 7;
+        heights[r * 3 + c] = hasCube
+            ? (base + (diff == Difficulty.hard && r == 0 ? _rng.nextInt(2) : 0))
+            : 0;
+      }
     }
+    final total = heights.fold<int>(0, (a, b) => a + b);
     const palette = [0xFF38BDF8, 0xFFA855F7, 0xFF22C55E, 0xFFF97316];
     final cubeColor = palette[(variant + _rng.nextInt(palette.length)) % palette.length];
 
@@ -216,18 +225,17 @@ class QuestionBank {
       {'text': '${max(1, total - 1)} küp'},
       {'text': '${total + 2} küp'},
       {'text': '${max(1, total - 2)} küp'},
-      {'text': '${total + 3} küp'},
     ]..shuffle(_rng);
     final (opts, ans) = _packUniqueOptions({'text': '$total küp'}, candidates);
 
     return BilsemQuestion(
-      id: 'ccnt_${heights.join()}',
+      id: 'ccnt_${heights.join()}_${_rng.nextInt(99)}',
       topicId: 'top_view',
       kind: QuestionKind.cubeCount,
       difficulty: diff,
-      prompt: 'Bu 3D yapıda gizli olanlar dahil toplam kaç tane birim küp vardır?',
-      hint: 'Üstteki küplerin altında onları taşıyan gizli küpleri de saymayı unutma.',
-      explanation: 'Her sütundaki üst üste dizilmiş küpleri (altta görünmeyenler dahil) topladığımızda toplam $total küp eder.',
+      prompt: 'Kademeli 3D yapıda alttakiler dahil toplam kaç birim küp vardır?',
+      hint: 'Arka sıradaki kulelerin yüksekliğini sayıp ön sıradakilerle topla.',
+      explanation: 'Görünür kademelerdeki tüm sütunların yükseklikleri toplandığında $total küp elde edilir.',
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'heights': heights, 'color': cubeColor},
@@ -235,11 +243,10 @@ class QuestionBank {
     );
   }
 
-  // 4. Gölge Eşleştirme (4 FARKLI SAHNE: 0=Tüpler, 1=Roket, 2=Robot, 3=Kale)
   static BilsemQuestion _shadowLayers(Difficulty diff, int variant) {
     const vivid = [0xFFC084FC, 0xFFD9E021, 0xFFEA580C, 0xFF38BDF8, 0xFF22C55E, 0xFFF43F5E];
-    final scene = variant % 4;
-    final partCount = 8;
+    final scene = (variant + _rng.nextInt(8)) % 8;
+    const partCount = 8;
     final mask = List<bool>.generate(partCount, (_) => _rng.nextBool());
     if (mask.where((b) => b).length < 3) {
       mask[0] = true;
@@ -267,16 +274,19 @@ class QuestionBank {
       candidates.add({'scene': scene, 'mask': m});
     }
     final (opts, ans) = _packUniqueOptions({'scene': scene, 'mask': correctMask}, candidates);
-    const sceneNames = ['şeklin', 'roketin', 'robotun', 'kalenin'];
+    const sceneNames = [
+      'şeklin', 'roketin', 'robotun', 'kalenin',
+      'geminin', 'uçağın', 'evin', 'kelebeğin',
+    ];
 
     return BilsemQuestion(
-      id: 'shd_${scene}_${correctMask.join()}',
+      id: 'shd_${scene}_${correctMask.join()}_${_rng.nextInt(99)}',
       topicId: 'shadow',
       kind: QuestionKind.shadowLayers,
       difficulty: diff,
       prompt: 'Bu ${sceneNames[scene]} gölgesi hangisidir?',
-      hint: 'Renkli tüm parçalar siyaha, beyaz kalan parçalar ise beyaza dönüşür.',
-      explanation: 'Gölge kuralında renkli parçalar tamamen siyah, beyaz bırakılan parçalar ise beyaz kalır.',
+      hint: 'Renkli parçalar siyaha dönüşür; eksik veya fazla parçalı gölgeleri ele.',
+      explanation: 'Gölge kuralında renkli parçalar siyah, boş/beyaz bırakılan parçalar ise beyaz kalır.',
       optionLabels: ['A', 'B', 'C', 'D'],
       correctIndex: ans,
       payload: {'scene': scene, 'colors': pieceColors, 'mask': correctMask},
@@ -284,7 +294,6 @@ class QuestionBank {
     );
   }
 
-  // 5. Kağıt Katlama (4 farklı delik şekli: daire, kare, üçgen, yıldız)
   static BilsemQuestion _paperFold(Difficulty diff, int variant) {
     final foldDir = diff == Difficulty.easy ? (variant % 2) : (diff == Difficulty.medium ? (variant % 3) : 2);
     final holeShape = variant % 4;
@@ -311,7 +320,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'holes': holes, 'holeShape': holeShape}, candidates);
 
     return BilsemQuestion(
-      id: 'fold_${foldDir}_${holeShape}_${holes.join()}',
+      id: 'fold_${foldDir}_${holeShape}_${holes.join()}_${_rng.nextInt(99)}',
       topicId: 'paper_fold',
       kind: QuestionKind.paperFold,
       difficulty: diff,
@@ -329,7 +338,6 @@ class QuestionBank {
     );
   }
 
-  // 6. YENİ: Ayna Simetrisi (Dikey veya Yatay ayna ekseni)
   static BilsemQuestion _mirrorSymmetry(Difficulty diff, int variant) {
     final vertical = variant % 2 == 0;
     const palette = [0xFF7C3AED, 0xFF0EA5E9, 0xFF10B981, 0xFFF43F5E];
@@ -369,7 +377,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'cells': correct, 'color': color}, candidates);
 
     return BilsemQuestion(
-      id: 'mir_${vertical ? "V" : "H"}_${src.join()}',
+      id: 'mir_${vertical ? "V" : "H"}_${src.join()}_${_rng.nextInt(99)}',
       topicId: 'paper_fold',
       kind: QuestionKind.mirrorSymmetry,
       difficulty: diff,
@@ -387,7 +395,6 @@ class QuestionBank {
     );
   }
 
-  // 7. Görsel Hafıza (4x4 kareler / 5x5 yıldızlar / 6x6 köşeli mor üçgenler)
   static BilsemQuestion _memoryGrid(Difficulty diff, int variant) {
     final useTriangles = diff != Difficulty.easy && (variant % 2 == 0);
     final gridSize = useTriangles ? 6 : (diff == Difficulty.hard ? 5 : 4);
@@ -433,7 +440,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions(correct, candidates);
 
     return BilsemQuestion(
-      id: 'mem_${gridSize}_${useTriangles}_${sortedCells.join("-")}',
+      id: 'mem_${gridSize}_${useTriangles}_${sortedCells.join("-")}_${_rng.nextInt(99)}',
       topicId: 'memory_grid',
       kind: QuestionKind.memoryGrid,
       difficulty: diff,
@@ -450,7 +457,6 @@ class QuestionBank {
     );
   }
 
-  // 8. 3x3 Bölmeli Matris (3 FARKLI KURAL: 0=Birleştirme OR, 1=Sadece Farklılar XOR, 2=Döndürme)
   static BilsemQuestion _matrix3x3(Difficulty diff, int variant) {
     const colors = [0xFF14B8A6, 0xFF7C3AED, 0xFF3B82F6, 0xFFEC4899];
     final fillColor = colors[variant % colors.length];
@@ -472,7 +478,7 @@ class QuestionBank {
       final c = List<int>.generate(4, (j) {
         if (rule == 0) return (a[j] == 1 || b[j] == 1) ? 1 : 0;
         if (rule == 1) return (a[j] != b[j]) ? 1 : 0;
-        return a[(j + 3) % 4]; // saat yönü kaydırma
+        return a[(j + 3) % 4];
       });
       if (rule == 2) {
         final bRot = List<int>.generate(4, (j) => a[(j + 3) % 4]);
@@ -499,7 +505,7 @@ class QuestionBank {
     ];
 
     return BilsemQuestion(
-      id: 'mat3_${rule}_${cells[6].join()}_${cells[7].join()}',
+      id: 'mat3_${rule}_${cells[6].join()}_${_rng.nextInt(99)}',
       topicId: 'matrix',
       kind: QuestionKind.matrix3x3,
       difficulty: diff,
@@ -513,7 +519,6 @@ class QuestionBank {
     );
   }
 
-  // 9. 3x3 Matris Üst Üste Bindirme
   static BilsemQuestion _matrixOverlay(Difficulty diff, int variant) {
     const palette = [0xFF3B82F6, 0xFFF472B6, 0xFFF97316, 0xFF22C55E, 0xFFA855F7, 0xFFEAB308];
     final cols = List<int>.from(palette)..shuffle(_rng);
@@ -548,7 +553,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions(correct, candidates);
 
     return BilsemQuestion(
-      id: 'matov_${shapes.join()}',
+      id: 'matov_${shapes.join()}_${_rng.nextInt(99)}',
       topicId: 'matrix',
       kind: QuestionKind.matrixOverlay,
       difficulty: diff,
@@ -562,7 +567,6 @@ class QuestionBank {
     );
   }
 
-  // 10. Kuralı Bozan Hangisi? (3 FARKLI ALT-ŞABLON: 0=İç-Dış, 1=Adet Farkı, 2=Yön Farkı)
   static BilsemQuestion _oddOneOut(Difficulty diff, int variant) {
     final mode = variant % 3;
     const colors = [0xFFF472B6, 0xFFFACC15, 0xFF14B8A6, 0xFFF87171];
@@ -579,7 +583,7 @@ class QuestionBank {
       final (opts, ans) = _packUniqueOptions(correct, items);
 
       return BilsemQuestion(
-        id: 'odd_0_${oddOuter}_$oddInner',
+        id: 'odd_0_${oddOuter}_${_rng.nextInt(99)}',
         topicId: 'logic_shapes',
         kind: QuestionKind.oddOneOut,
         difficulty: diff,
@@ -592,7 +596,6 @@ class QuestionBank {
         optionPayloads: opts,
       );
     } else if (mode == 1) {
-      // Adet farkı (3 kutuda aynı sayıda nokta/şekil, 1 kutuda farklı)
       final baseCount = 3 + _rng.nextInt(3);
       final oddCount = baseCount + (_rng.nextBool() ? 1 : -1);
       final items = <OptionPayload>[
@@ -606,7 +609,7 @@ class QuestionBank {
       final (opts, ans) = _packUniqueOptions(correct, items);
 
       return BilsemQuestion(
-        id: 'odd_1_${baseCount}_$oddCount',
+        id: 'odd_1_${baseCount}_${_rng.nextInt(99)}',
         topicId: 'logic_shapes',
         kind: QuestionKind.oddOneOut,
         difficulty: diff,
@@ -619,7 +622,6 @@ class QuestionBank {
         optionPayloads: opts,
       );
     } else {
-      // Yön farkı (3 ok aynı yöne, 1 ok ters/farklı yöne)
       final baseDeg = _rng.nextInt(4) * 90;
       final oddDeg = (baseDeg + 180) % 360;
       final items = <OptionPayload>[
@@ -633,7 +635,7 @@ class QuestionBank {
       final (opts, ans) = _packUniqueOptions(correct, items);
 
       return BilsemQuestion(
-        id: 'odd_2_${baseDeg}_$oddDeg',
+        id: 'odd_2_${baseDeg}_${_rng.nextInt(99)}',
         topicId: 'logic_shapes',
         kind: QuestionKind.oddOneOut,
         difficulty: diff,
@@ -648,7 +650,6 @@ class QuestionBank {
     }
   }
 
-  // 11. Yön / Ok Döndürme Örüntüsü
   static BilsemQuestion _arrowRotation(Difficulty diff, int variant) {
     final stepDeg = diff == Difficulty.easy ? 90 : (variant % 2 == 0 ? 45 : 135);
     final cw = variant % 2 == 0;
@@ -667,7 +668,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'deg': normAns}, candidates);
 
     return BilsemQuestion(
-      id: 'arr_${startDeg}_$delta',
+      id: 'arr_${startDeg}_${_rng.nextInt(99)}',
       topicId: 'logic_shapes',
       kind: QuestionKind.arrowRotation,
       difficulty: diff,
@@ -681,7 +682,6 @@ class QuestionBank {
     );
   }
 
-  // 12. Çerçeve Dönüşüm İlişkisi
   static BilsemQuestion _frameTransform(Difficulty diff, int variant) {
     final removeFrame = variant % 2 == 0;
     const colors = [0xFF38BDF8, 0xFF22C55E, 0xFFF43F5E, 0xFFA855F7];
@@ -700,7 +700,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions(correct, candidates);
 
     return BilsemQuestion(
-      id: 'frm_${topShape}_${botShape}_$removeFrame',
+      id: 'frm_${topShape}_${botShape}_${_rng.nextInt(99)}',
       topicId: 'logic_shapes',
       kind: QuestionKind.frameTransform,
       difficulty: diff,
@@ -722,7 +722,6 @@ class QuestionBank {
     );
   }
 
-  // 13. Şekil Döndürme & Renk Kuralı (3 farklı şekil: L, Köşeli Üçgen, T-şekli)
   static BilsemQuestion _shapeRotationRule(Difficulty diff, int variant) {
     const colors = [
       (0xFFEA580C, 'Turuncu'),
@@ -748,7 +747,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions(correct, candidates);
 
     return BilsemQuestion(
-      id: 'rot_${shapeType}_${startDeg}_$addDeg',
+      id: 'rot_${shapeType}_${startDeg}_${_rng.nextInt(99)}',
       topicId: 'rotation',
       kind: QuestionKind.shapeRotationRule,
       difficulty: diff,
@@ -768,7 +767,6 @@ class QuestionBank {
     );
   }
 
-  // 14. 3D Küp Yüzü Döndürme
   static BilsemQuestion _cubeFace(Difficulty diff, int variant) {
     const palette = [0xFF8B5CF6, 0xFF14B8A6, 0xFFFACC15, 0xFFF87171];
     const topColor = 0xFF38BDF8;
@@ -778,7 +776,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'color': answer}, candidates);
 
     return BilsemQuestion(
-      id: 'cube_${cycle.join("_")}',
+      id: 'cube_${cycle.join("_")}_${_rng.nextInt(99)}',
       topicId: 'rotation',
       kind: QuestionKind.cubeFace,
       difficulty: diff,
@@ -792,7 +790,6 @@ class QuestionBank {
     );
   }
 
-  // 15. Desen Tamamlama (4 farklı ikon motifi: elmas, yıldız, daire, kalp)
   static BilsemQuestion _patternCompletion(Difficulty diff, int variant) {
     const bgColors = [0xFFF472B6, 0xFFFACC15, 0xFF2DD4BF, 0xFF60A5FA];
     const iconColors = [0xFF7C3AED, 0xFFEF4444, 0xFF059669, 0xFF1D4ED8];
@@ -812,7 +809,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'motif': motif, 'cells': correctCells}, candidates);
 
     return BilsemQuestion(
-      id: 'pat_${motif}_$shift',
+      id: 'pat_${motif}_${shift}_${_rng.nextInt(99)}',
       topicId: 'pattern_fill',
       kind: QuestionKind.patternCompletion,
       difficulty: diff,
@@ -826,7 +823,6 @@ class QuestionBank {
     );
   }
 
-  // 16. YENİ: Parça-Bütün (Tam kareyi 9 hücreden hangisi tamamlar?)
   static BilsemQuestion _partWhole(Difficulty diff, int variant) {
     const palette = [0xFF7C3AED, 0xFF0EA5E9, 0xFFF97316, 0xFF10B981];
     final color = palette[variant % palette.length];
@@ -850,7 +846,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'cells': missing, 'color': color}, candidates);
 
     return BilsemQuestion(
-      id: 'pw_${missing.join()}',
+      id: 'pw_${missing.join()}_${_rng.nextInt(99)}',
       topicId: 'pattern_fill',
       kind: QuestionKind.partWhole,
       difficulty: diff,
@@ -864,7 +860,6 @@ class QuestionBank {
     );
   }
 
-  // 17. Terazi & Denge (8 farklı nesne seti + 4 farklı denklem yapısı)
   static BilsemQuestion _balance(Difficulty diff, int variant) {
     const themes = [
       ('🍎', '🍐'), ('🚀', '🛸'), ('🐶', '🐱'), ('⚽', '🏀'),
@@ -900,7 +895,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'text': '$correct kg'}, candidates);
 
     return BilsemQuestion(
-      id: 'bal_${eqType}_${a}_$b',
+      id: 'bal_${eqType}_${a}_${_rng.nextInt(99)}',
       topicId: 'number_cipher',
       kind: QuestionKind.balanceLines,
       difficulty: diff,
@@ -914,7 +909,6 @@ class QuestionBank {
     );
   }
 
-  // 18. Sayı Dizileri (4 kural: sabit artış, sabit azalış, artan fark, x2 katlama)
   static BilsemQuestion _numberBoxes(Difficulty diff, int variant) {
     final rule = diff == Difficulty.easy ? (variant % 2) : (variant % 4);
     final nums = <int>[];
@@ -966,7 +960,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'text': '$answer'}, candidates);
 
     return BilsemQuestion(
-      id: 'seq_${rule}_${shown.join("_")}',
+      id: 'seq_${rule}_${shown.join("_")}_${_rng.nextInt(99)}',
       topicId: 'number_cipher',
       kind: QuestionKind.numberBoxes,
       difficulty: diff,
@@ -980,7 +974,6 @@ class QuestionBank {
     );
   }
 
-  // 19. Harf-Rakam / Harf-Sembol Şifre (40+ kelime + 2 mod)
   static BilsemQuestion _cipherMatch(Difficulty diff, int variant) {
     const words3 = [
       'KAR', 'YOL', 'TAS', 'GÜL', 'BAL', 'KÖY', 'NAR', 'DAL', 'KUŞ', 'ÇAY',
@@ -1028,7 +1021,7 @@ class QuestionBank {
     final (opts, ans) = _packUniqueOptions({'text': targetCode}, candidates);
 
     return BilsemQuestion(
-      id: 'cip_${useSymbols ? "S" : "D"}_$targetWord',
+      id: 'cip_${useSymbols ? "S" : "D"}_${targetWord}_${_rng.nextInt(99)}',
       topicId: 'number_cipher',
       kind: QuestionKind.cipherMatch,
       difficulty: diff,
