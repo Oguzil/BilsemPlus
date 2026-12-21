@@ -106,6 +106,8 @@ enum QuestionKind {
   matrix3x3,
 }
 
+typedef OptionPayload = Map<String, dynamic>;
+
 class BilsemQuestion {
   final String id;
   final String topicId;
@@ -116,7 +118,7 @@ class BilsemQuestion {
   final List<String> optionLabels;
   final int correctIndex;
   final Map<String, dynamic> payload;
-  final List> optionPayloads;
+  final List<OptionPayload> optionPayloads;
   final bool isMemoryQuestion;
 
   const BilsemQuestion({
