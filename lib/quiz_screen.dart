@@ -165,6 +165,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     final q = _questions[_index];
     final hideOptions = q.isMemoryQuestion && _memoryLeft > 0;
+    final hideMemoryTop = q.isMemoryQuestion && _memoryLeft == 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F3FF),
@@ -210,7 +211,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF3B0764)),
                 ),
                 const SizedBox(height: 14),
-                QuestionVisualCard(question: q, hideMemoryContent: false),
+                QuestionVisualCard(question: q, hideMemoryContent: hideMemoryTop),
                 if (hideOptions) ...[
                   const SizedBox(height: 10),
                   Text('Şıklar $_memoryLeft sn sonra açılacak...', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
