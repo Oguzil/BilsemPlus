@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'models.dart';
@@ -19,122 +20,170 @@ class LessonAnimationScreen extends StatefulWidget {
 
 class _LessonAnimationScreenState extends State<LessonAnimationScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
+  late final AnimationController _pulseCtrl;
+  Timer? _sceneTimer;
   int _scene = 0;
+  int _countdown = 5;
+  bool _paused = false;
 
-  static const _scenes = [
-    ('1. Sahne: Kuralı Tanı', 'Şeklin yönünü, simetrisini veya sayısını sakinçe incele.'),
-    ('2. Sahne: Hareketi Takip Et', 'İşaretli nokta ve eksenler kurala göre adım adım ilerler.'),
-    ('3. Sahne: İpucunu Yakala', 'Çeldirici şıkları eleyip kurala birebir uyanı seç.'),
-    ('4. Sahne: Sınav Simülasyonu', 'Doğru cevap vurgulanır; şimdi kendi sıranı testte dene!'),
+  static const _steps = [
+    ('1. Kuralı İncele', 'Geri sayım biter bitmez sonraki sahneye otomatik geçer.', null),
+    ('2. Hareket & Simetri', 'Eksen ve yön kuralına göre adım adım dönüşüm uygulanır.', null),
+    ('3. Şık Eleme', 'Çeldiriciler elenir: kaymış, dönmemiş veya ters hizalı.', 'kaymış • dönmemiş'),
+    ('4. Doğru Cevap', 'Kurala birebir uyan şık öne çıkar; şimdi teste geç!', '✓ eşleşti'),
   ];
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))
+    _pulseCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 3))
       ..repeat();
+    _startAutoFlow();
+  }
+
+  void _startAutoFlow() {
+    _sceneTimer?.cancel();
+    _countdown = 5;
+    _sceneTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_paused || !mounted) return;
+      if (_countdown > 1) {
+        setState(() => _countdown--);
+      } else {
+        setState(() {
+          _scene = (_scene + 1) % 4;
+          _countdown = 5;
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _sceneTimer?.cancel();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.topic;
+    final current = _steps[_scene];
+
     return Scaffold(
       backgroundColor: const Color(0xFFF3E8FF),
       appBar: AppBar(
         backgroundColor: const Color(0xFF6D28D9),
         foregroundColor: Colors.white,
-        title: Text('${t.title} • Anlatım', style: const TextStyle(fontWeight: FontWeight.w900)),
+        title: Text('${t.title} • Otomatik Anlatım', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         actions: [
           IconButton(
-            icon: Icon(_ctrl.isAnimating ? Icons.pause_rounded : Icons.play_arrow_rounded),
-            onPressed: () => setState(() => _ctrl.isAnimating ? _ctrl.stop() : _ctrl.repeat()),
+            icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+            onPressed: () => setState(() => _paused = !_paused),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: (_scene + 1) / 4,
+                    minHeight: 10,
+                    backgroundColor: const Color(0xFFD8B4FE),
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF7C3AED)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0xFF4C1D95),
+                child: Text('$_countdown', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           Container(
-            height: 255,
+            height: 245,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
+                colors: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFC084FC)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFC084FC)],
               ),
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: const [BoxShadow(color: Color(0x444C1D95), blurRadius: 18, offset: Offset(0, 10))],
+              borderRadius: BorderRadius.circular(26),
             ),
             child: AnimatedBuilder(
-              animation: _ctrl,
+              animation: _pulseCtrl,
               builder: (_, __) => CustomPaint(
-                painter: _LessonScenePainter(topicId: t.id, scene: _scene, progress: _ctrl.value),
+                painter: _TopicAnimPainter(topicId: t.id, scene: _scene, phase: _pulseCtrl.value),
               ),
             ),
           ),
           const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 3.1,
-            children: List.generate(4, (i) {
-              final active = _scene == i;
-              return _ThreeDButton(
-                label: 'Sahne ${i + 1}',
-                color: active ? const Color(0xFF7C3AED) : Colors.white,
-                textColor: active ? Colors.white : const Color(0xFF4C1D95),
-                shadowColor: active ? const Color(0xFF4C1D95) : const Color(0xFFD8B4FE),
-                height: 44,
-                onTap: () => setState(() => _scene = i),
-              );
-            }),
-          ),
-          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: const Color(0xFFD8B4FE), width: 2),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_scenes[_scene].$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF4C1D95))),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(current.$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF4C1D95))),
+                    ),
+                    if (current.$3 != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _scene == 3 ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          current.$3!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _scene == 3 ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
-                Text(_scenes[_scene].$2, style: const TextStyle(fontSize: 15, color: Color(0xFF334155), height: 1.4)),
-                const SizedBox(height: 10),
-                Text('Konu Özeti: ${t.subtitle}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED))),
+                Text(current.$2, style: const TextStyle(fontSize: 14, color: Color(0xFF334155))),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          _ThreeDButton(
-            label: 'Anlatım Bitti • 10 Soru Çöz',
-            color: const Color(0xFF9333EA),
-            textColor: Colors.white,
-            shadowColor: const Color(0xFF581C87),
-            height: 60,
-            onTap: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => QuizScreen(
-                  title: t.title,
-                  progress: widget.progress,
-                  questionCount: 10,
-                  filterTopicId: t.id,
+          SizedBox(
+            height: 56,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+              onPressed: () => Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => QuizScreen(
+                    title: t.title,
+                    progress: widget.progress,
+                    questionCount: 10,
+                    filterTopicId: t.id,
+                  ),
                 ),
               ),
+              child: const Text('Anlatım Tamam • 10 Soru Çöz', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
             ),
           ),
         ],
@@ -143,131 +192,69 @@ class _LessonAnimationScreenState extends State<LessonAnimationScreen>
   }
 }
 
-class _LessonScenePainter extends CustomPainter {
+class _TopicAnimPainter extends CustomPainter {
   final String topicId;
   final int scene;
-  final double progress;
+  final double phase;
 
-  _LessonScenePainter({required this.topicId, required this.scene, required this.progress});
+  _TopicAnimPainter({required this.topicId, required this.scene, required this.phase});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-
-    // Arka plan yildiz/halka animasyonu
-    for (int i = 0; i < 6; i++) {
-      final angle = i * pi / 3 + progress * 2 * pi;
-      final p = center + Offset(cos(angle) * 95, sin(angle) * 78);
-      canvas.drawCircle(p, 5 + (i % 2) * 3, Paint()..color = Colors.white.withOpacity(0.22));
-    }
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-
+    final c = Offset(size.width / 2, size.height / 2);
     if (scene == 3) {
-      // 4. Sahne: Sinav simulasyonu (3 secenek, dogru olan nabizla parlar)
-      final pulse = 1.0 + sin(progress * 2 * pi) * 0.08;
-      final positions = [const Offset(-86, 0), const Offset(0, 0), const Offset(86, 0)];
+      final pulse = 1.0 + sin(phase * 2 * pi) * 0.08;
+      final xs = [-85.0, 0.0, 85.0];
       for (int i = 0; i < 3; i++) {
-        final isCorrect = i == 1;
+        final ok = i == 1;
         canvas.save();
-        canvas.translate(positions[i].dx, positions[i].dy);
-        canvas.scale(isCorrect ? pulse : 0.94);
-        final card = RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -34, 68, 68), const Radius.circular(16));
-        canvas.drawRRect(card, Paint()..color = isCorrect ? const Color(0xFF22C55E) : Colors.white.withOpacity(0.85));
-        canvas.drawCircle(
-          const Offset(-12, -12),
-          8,
-          Paint()..color = isCorrect ? const Color(0xFFFEF08A) : const Color(0xFF7C3AED),
+        canvas.translate(c.dx + xs[i], c.dy);
+        canvas.scale(ok ? pulse : 0.9);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(-32, -32, 64, 64), const Radius.circular(16)),
+          Paint()..color = ok ? const Color(0xFF22C55E) : Colors.white.withValues(alpha: 0.8),
         );
         canvas.restore();
       }
+      return;
+    }
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    if (scene == 2) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-78, -32, 62, 64), const Radius.circular(14)),
+        Paint()..color = const Color(0xFFEF4444),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(16, -32, 62, 64), const Radius.circular(14)),
+        Paint()..color = const Color(0xFFEF4444),
+      );
       canvas.restore();
       return;
     }
 
-    if (topicId == 'reflection' || topicId == 'paper_fold') {
-      final flip = scene == 1 ? sin(progress * pi) : 0.0;
-      canvas.drawLine(const Offset(0, -85), const Offset(0, 85), Paint()..color = const Color(0xFFFDE047)..strokeWidth = 3);
-      final rect = RRect.fromRectAndRadius(const Rect.fromLTWH(-78, -42, 62, 84), const Radius.circular(14));
-      canvas.drawRRect(rect, Paint()..color = Colors.white);
-      canvas.save();
-      canvas.scale(1 - flip * 0.4, 1);
-      final rRect = RRect.fromRectAndRadius(const Rect.fromLTWH(16, -42, 62, 84), const Radius.circular(14));
-      canvas.drawRRect(rRect, Paint()..color = const Color(0xFFFDE047));
-      canvas.restore();
-    } else if (topicId == 'cubes' || topicId == 'top_view') {
-      final lift = sin(progress * 2 * pi) * 14;
-      for (int i = 0; i < 3; i++) {
-        final y = 26.0 - i * 24 - (scene == 1 ? lift * 0.4 : 0);
-        final box = RRect.fromRectAndRadius(Rect.fromLTWH(-36, y, 72, 22), const Radius.circular(6));
-        canvas.drawRRect(box, Paint()..color = i == 2 ? const Color(0xFFFDE047) : Colors.white.withOpacity(0.9));
-      }
+    if (topicId == 'paper_fold' || topicId == 'top_view') {
+      final spread = scene == 1 ? sin(phase * pi) * 32 : 0.0;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(-52 - spread, -40, 46, 80), const Radius.circular(10)),
+        Paint()..color = Colors.white,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(6 + spread, -40, 46, 80), const Radius.circular(10)),
+        Paint()..color = const Color(0xFFFDE047),
+      );
     } else {
-      final rot = scene == 0 ? 0.0 : (progress * 2 * pi);
-      canvas.rotate(rot);
-      final shape = RRect.fromRectAndRadius(const Rect.fromLTWH(-46, -46, 92, 92), const Radius.circular(22));
-      canvas.drawRRect(shape, Paint()..color = Colors.white);
-      canvas.drawCircle(const Offset(-22, -22), 13, Paint()..color = const Color(0xFFFDE047));
+      canvas.rotate(scene == 1 ? phase * 2 * pi : 0);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-44, -44, 88, 88), const Radius.circular(20)),
+        Paint()..color = Colors.white,
+      );
+      canvas.drawCircle(const Offset(-18, -18), 10, Paint()..color = const Color(0xFFFDE047));
     }
-
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _LessonScenePainter oldDelegate) => true;
-}
-
-class _ThreeDButton extends StatefulWidget {
-  final String label;
-  final Color color;
-  final Color textColor;
-  final Color shadowColor;
-  final double height;
-  final VoidCallback onTap;
-
-  const _ThreeDButton({
-    required this.label,
-    required this.color,
-    required this.textColor,
-    required this.shadowColor,
-    required this.height,
-    required this.onTap,
-  });
-
-  @override
-  State<_ThreeDButton> createState() => _ThreeDButtonState();
-}
-
-class _ThreeDButtonState extends State<_ThreeDButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        height: widget.height,
-        transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0),
-        decoration: BoxDecoration(
-          color: widget.color,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: _pressed
-              ? []
-              : [BoxShadow(color: widget.shadowColor, offset: const Offset(0, 5), blurRadius: 0)],
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          widget.label,
-          style: TextStyle(color: widget.textColor, fontWeight: FontWeight.w900, fontSize: 14),
-        ),
-      ),
-    );
-  }
+  bool shouldRepaint(covariant _TopicAnimPainter oldDelegate) => true;
 }
