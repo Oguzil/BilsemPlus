@@ -6,11 +6,14 @@ import 'leaderboard_screen.dart';
 import 'models.dart';
 import 'parent_screen.dart';
 import 'quiz_screen.dart';
+import 'sound_manager.dart';
+import 'splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final progress = ProgressManager();
   await progress.load();
+  await SoundManager.instance.load();
   runApp(BilsemGoApp(progress: progress));
 }
 
@@ -27,12 +30,7 @@ class BilsemGoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C3AED)),
         useMaterial3: true,
       ),
-      home: AnimatedBuilder(
-        animation: progress,
-        builder: (_, __) => progress.isOnboarded
-            ? HomeShell(progress: progress)
-            : OnboardingScreen(progress: progress),
-      ),
+      home: SplashScreen(progress: progress),
     );
   }
 }
@@ -85,7 +83,10 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(child: screens[_tab]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          SoundManager.instance.playTap();
+          setState(() => _tab = i);
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Ana Sayfa'),
           NavigationDestination(icon: Icon(Icons.sports_esports_rounded), label: 'Oyunlar'),
@@ -120,6 +121,21 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
             ),
+            AnimatedBuilder(
+              animation: SoundManager.instance,
+              builder: (_, __) => IconButton(
+                icon: Icon(
+                  SoundManager.instance.isMuted
+                      ? Icons.volume_off_rounded
+                      : Icons.volume_up_rounded,
+                  color: const Color(0xFF6D28D9),
+                ),
+                onPressed: () {
+                  SoundManager.instance.toggleMute();
+                  SoundManager.instance.playTap();
+                },
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.settings_rounded, color: Color(0xFF64748B)),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OnboardingScreen(progress: p))),
@@ -138,12 +154,15 @@ class _HomeShellState extends State<HomeShell> {
               color: const Color(0xFF0EA5E9),
               onTap: locked
                   ? null
-                  : () => Navigator.push(
+                  : () {
+                      SoundManager.instance.playTap();
+                      Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => QuizScreen(title: 'Günün Testi', progress: p, questionCount: 12),
                         ),
-                      ),
+                      );
+                    },
             ),
             _QuickCircle(
               label: 'Genel\nDeneme',
@@ -151,7 +170,9 @@ class _HomeShellState extends State<HomeShell> {
               color: const Color(0xFF8B5CF6),
               onTap: p.dailyGeneralDone
                   ? null
-                  : () => Navigator.push(
+                  : () {
+                      SoundManager.instance.playTap();
+                      Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => QuizScreen(
@@ -163,13 +184,15 @@ class _HomeShellState extends State<HomeShell> {
                             isDailyGeneral: true,
                           ),
                         ),
-                      ),
+                      );
+                    },
             ),
             _QuickCircle(
               label: 'Yanlışlarım',
               icon: Icons.lightbulb_rounded,
               color: const Color(0xFFF43F5E),
               onTap: () {
+                SoundManager.instance.playTap();
                 if (p.lastMistakes.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Henüz inceleyecek yanlış sorun yok!')),
@@ -192,7 +215,10 @@ class _HomeShellState extends State<HomeShell> {
               label: 'Sıralama',
               icon: Icons.emoji_events_rounded,
               color: const Color(0xFFF59E0B),
-              onTap: () => setState(() => _tab = 3),
+              onTap: () {
+                SoundManager.instance.playTap();
+                setState(() => _tab = 3);
+              },
             ),
           ],
         ),
@@ -208,7 +234,10 @@ class _HomeShellState extends State<HomeShell> {
                 icon: Icons.track_changes_rounded,
                 bg: const Color(0xFFE0F2FE),
                 accent: const Color(0xFF0284C7),
-                onTap: () => _openTopicPicker(context),
+                onTap: () {
+                  SoundManager.instance.playTap();
+                  _openTopicPicker(context);
+                },
               ),
             ),
             const SizedBox(width: 12),
@@ -219,7 +248,10 @@ class _HomeShellState extends State<HomeShell> {
                 icon: Icons.leaderboard_rounded,
                 bg: const Color(0xFFFEF3C7),
                 accent: const Color(0xFFD97706),
-                onTap: () => setState(() => _tab = 3),
+                onTap: () {
+                  SoundManager.instance.playTap();
+                  setState(() => _tab = 3);
+                },
               ),
             ),
           ],
@@ -233,7 +265,10 @@ class _HomeShellState extends State<HomeShell> {
           icon: Icons.psychology_rounded,
           bg: const Color(0xFFDCFCE7),
           accent: const Color(0xFF16A34A),
-          onTap: () => setState(() => _tab = 1),
+          onTap: () {
+            SoundManager.instance.playTap();
+            setState(() => _tab = 1);
+          },
         ),
         const SizedBox(height: 18),
         _SectionHeader(number: '3', title: 'Kendini Dene', subtitle: '40 soruluk tam denemeler'),
@@ -244,7 +279,10 @@ class _HomeShellState extends State<HomeShell> {
           icon: Icons.assignment_turned_in_rounded,
           bg: const Color(0xFFFCE7F3),
           accent: const Color(0xFFDB2777),
-          onTap: () => setState(() => _tab = 2),
+          onTap: () {
+            SoundManager.instance.playTap();
+            setState(() => _tab = 2);
+          },
         ),
       ],
     );
@@ -263,6 +301,7 @@ class _HomeShellState extends State<HomeShell> {
                 title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(t.subtitle),
                 onTap: () {
+                  SoundManager.instance.playTap();
                   Navigator.pop(context);
                   Navigator.push(
                     context,
@@ -305,19 +344,22 @@ class _HomeShellState extends State<HomeShell> {
               title: Text(m.$1, style: TextStyle(fontWeight: FontWeight.w900, color: m.$6)),
               subtitle: Text('Süre: ${m.$3 ~/ 60} dk • ${m.$4 == null ? "Kolaydan zora" : "Sabit seviye"}'),
               trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: m.$6),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => QuizScreen(
-                    title: m.$1,
-                    progress: p,
-                    questionCount: m.$2,
-                    fixedDifficulty: m.$4,
-                    isExam: true,
-                    examDurationSeconds: m.$3,
+              onTap: () {
+                SoundManager.instance.playTap();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => QuizScreen(
+                      title: m.$1,
+                      progress: p,
+                      questionCount: m.$2,
+                      fixedDifficulty: m.$4,
+                      isExam: true,
+                      examDurationSeconds: m.$3,
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
