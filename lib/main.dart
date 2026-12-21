@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'question_bank.dart';
@@ -487,31 +488,62 @@ class _SessionScreenState extends State<_SessionScreen> {
   int? _selected;
   bool _submitted = false;
   bool _hideMemory = false;
+  int _memoryLeft = 5;
   final List<AnswerRecord> _records = [];
   DateTime _qStart = DateTime.now();
+  Timer? _memoryTimer;
+  Timer? _autoAdvanceTimer;
 
   @override
   void initState() {
     super.initState();
-    _scheduleMemoryHide();
+    _startQuestionTimers();
   }
 
-  void _scheduleMemoryHide() {
+  @override
+  void dispose() {
+    _memoryTimer?.cancel();
+    _autoAdvanceTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startQuestionTimers() {
+    _memoryTimer?.cancel();
+    _autoAdvanceTimer?.cancel();
     final q = widget.questions[_idx];
-    _hideMemory = q.isMemoryQuestion;
+    _qStart = DateTime.now();
+
     if (q.isMemoryQuestion) {
-      final currentIdx = _idx;
-      Future.delayed(const Duration(seconds: 5), () {
-        if (!mounted || _idx != currentIdx || _submitted) return;
-        setState(() => _hideMemory = true);
+      _hideMemory = false;
+      _memoryLeft = 5;
+      _memoryTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || _submitted) {
+          timer.cancel();
+          return;
+        }
+        if (_memoryLeft <= 1) {
+          timer.cancel();
+          setState(() {
+            _memoryLeft = 0;
+            _hideMemory = true;
+          });
+        } else {
+          setState(() => _memoryLeft--);
+        }
       });
+    } else {
+      _hideMemory = false;
+      _memoryLeft = 0;
     }
   }
 
   void _submit(int optIdx) {
     if (_submitted) return;
+    _memoryTimer?.cancel();
     final q = widget.questions[_idx];
     final elapsed = DateTime.now().difference(_qStart).inSeconds.clamp(1, 300);
+    final isCorrect = optIdx == q.correctIndex;
+
     setState(() {
       _selected = optIdx;
       _submitted = true;
@@ -529,17 +561,26 @@ class _SessionScreenState extends State<_SessionScreen> {
         ),
       );
     });
+
+    final delay = isCorrect ? const Duration(milliseconds: 650) : const Duration(milliseconds: 1400);
+    _autoAdvanceTimer = Timer(delay, () {
+      if (mounted && _submitted) {
+        _next();
+      }
+    });
   }
 
   Future<void> _next() async {
+    _autoAdvanceTimer?.cancel();
+    _memoryTimer?.cancel();
+
     if (_idx + 1 < widget.questions.length) {
       setState(() {
         _idx++;
         _selected = null;
         _submitted = false;
-        _qStart = DateTime.now();
       });
-      _scheduleMemoryHide();
+      _startQuestionTimers();
       return;
     }
 
@@ -575,7 +616,21 @@ class _SessionScreenState extends State<_SessionScreen> {
   Widget build(BuildContext context) {
     final q = widget.questions[_idx];
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.title} (${_idx + 1}/${widget.questions.length})')),
+      appBar: AppBar(
+        title: Text('${widget.title} (${_idx + 1}/${widget.questions.length})'),
+        actions: [
+          if (q.isMemoryQuestion && !_submitted)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Center(
+                child: Text(
+                  _hideMemory ? 'Gizli' : '${_memoryLeft}sn',
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFACC15)),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: BilsemSpaceBackdrop(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -594,9 +649,11 @@ class _SessionScreenState extends State<_SessionScreen> {
                     style: const TextStyle(color: Color(0xFF1E1B4B), fontSize: 16, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 12),
-                  QuestionVisualCard(question: q, hideMemoryContent: _hideMemory),
-                  const SizedBox(height: 12),
-                  Text('İpucu: ${q.hint}', style: const TextStyle(color: Color(0xFF6D28D9), fontSize: 13)),
+                  QuestionVisualCard(
+                    key: ValueKey('${q.id}_$_idx'),
+                    question: q,
+                    hideMemoryContent: _hideMemory,
+                  ),
                 ],
               ),
             ),
@@ -666,15 +723,18 @@ class _SessionScreenState extends State<_SessionScreen> {
                   color: Colors.white.withValues(alpha: 0.96),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Text(
-                  q.explanation,
-                  style: const TextStyle(color: Color(0xFF1E1B4B), fontWeight: FontWeight.w700),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        q.explanation,
+                        style: const TextStyle(color: Color(0xFF1E1B4B), fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.bolt_rounded, color: Color(0xFF7C3AED)),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _next,
-                child: Text(_idx + 1 < widget.questions.length ? 'Sonraki Soru' : 'Bitir'),
               ),
             ],
           ],
