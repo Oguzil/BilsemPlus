@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 typedef OptionPayload = Map<String, dynamic>;
 
+enum Difficulty { easy, medium, hard }
+
 class BilsemTopic {
   final String id;
   final String title;
@@ -25,9 +27,16 @@ const kBilsemTopics = [
   BilsemTopic(
     id: 'top_view',
     title: 'Üstten Görünüm',
-    subtitle: 'Halka kule ve 3D küp blokları',
+    subtitle: 'Yan profil halka kule ve 3D küpler',
     color: Color(0xFF7C3AED),
     icon: Icons.layers_rounded,
+  ),
+  BilsemTopic(
+    id: 'shadow',
+    title: 'Gölge Eşleştirme',
+    subtitle: 'Renkli–beyaz katmanlı gölge bulma',
+    color: Color(0xFF0F172A),
+    icon: Icons.contrast_rounded,
   ),
   BilsemTopic(
     id: 'paper_fold',
@@ -39,23 +48,30 @@ const kBilsemTopics = [
   BilsemTopic(
     id: 'memory_grid',
     title: 'Görsel Hafıza',
-    subtitle: '5 sn ezberle, gizlenince bul',
+    subtitle: 'Aklında tut, gizlenince bul',
     color: Color(0xFF0284C7),
     icon: Icons.grid_view_rounded,
   ),
   BilsemTopic(
-    id: 'balance',
-    title: 'Terazi & Denge',
-    subtitle: 'Satır kaymasız eşitlik mantığı',
-    color: Color(0xFF0D9488),
-    icon: Icons.scale_rounded,
+    id: 'matrix',
+    title: 'Matris & Birleştirme',
+    subtitle: '3×3 üst üste binme ve bölmeli matris',
+    color: Color(0xFF5B21B6),
+    icon: Icons.apps_rounded,
   ),
   BilsemTopic(
-    id: 'number_seq',
-    title: 'Sayı Dizileri',
-    subtitle: 'Kutucuklu örüntü ve artış kuralı',
-    color: Color(0xFF16A34A),
-    icon: Icons.format_list_numbered_rounded,
+    id: 'logic_shapes',
+    title: 'Şekil Mantığı',
+    subtitle: 'Kuralı bozan, ok yönü ve çerçeve',
+    color: Color(0xFF059669),
+    icon: Icons.rule_rounded,
+  ),
+  BilsemTopic(
+    id: 'rotation',
+    title: 'Döndürme & Küp',
+    subtitle: 'Şekil döndürme kuralı ve 3D küp yüzü',
+    color: Color(0xFF4F46E5),
+    icon: Icons.rotate_right_rounded,
   ),
   BilsemTopic(
     id: 'pattern_fill',
@@ -65,45 +81,38 @@ const kBilsemTopics = [
     icon: Icons.extension_rounded,
   ),
   BilsemTopic(
-    id: 'cube_face',
-    title: 'Küp Yüzü',
-    subtitle: '3D küp döndürme ve renk ilişkisi',
-    color: Color(0xFF4F46E5),
-    icon: Icons.view_in_ar_rounded,
-  ),
-  BilsemTopic(
-    id: 'cipher',
-    title: 'Harf-Rakam Şifre',
-    subtitle: 'Karışık gruplardan şifre çözme',
-    color: Color(0xFF9333EA),
+    id: 'number_cipher',
+    title: 'Sayı, Terazi & Şifre',
+    subtitle: 'Örüntü, denge ve harf-rakam şifre',
+    color: Color(0xFF0D9488),
     icon: Icons.password_rounded,
-  ),
-  BilsemTopic(
-    id: 'matrix_3x3',
-    title: '3×3 Matris',
-    subtitle: '2×2 alt bölmeli tablo tamamlama',
-    color: Color(0xFF5B21B6),
-    icon: Icons.apps_rounded,
   ),
 ];
 
 enum QuestionKind {
   topViewRings,
   topViewCubes,
+  shadowLayers,
+  paperFold,
+  memoryGrid,
+  matrix3x3,
+  matrixOverlay,
+  oddOneOut,
+  arrowRotation,
+  frameTransform,
+  shapeRotationRule,
+  cubeFace,
+  patternCompletion,
   balanceLines,
   numberBoxes,
-  memoryGrid,
-  paperFold,
-  patternCompletion,
-  cubeFace,
   cipherMatch,
-  matrix3x3,
 }
 
 class BilsemQuestion {
   final String id;
   final String topicId;
   final QuestionKind kind;
+  final Difficulty difficulty;
   final String prompt;
   final String hint;
   final String explanation;
@@ -117,6 +126,7 @@ class BilsemQuestion {
     required this.id,
     required this.topicId,
     required this.kind,
+    required this.difficulty,
     required this.prompt,
     required this.hint,
     required this.explanation,
@@ -136,6 +146,7 @@ class AnswerRecord {
   final int? selectedIndex;
   final int correctIndex;
   final int elapsedSeconds;
+  final BilsemQuestion? question;
 
   const AnswerRecord({
     required this.index,
@@ -145,6 +156,7 @@ class AnswerRecord {
     required this.selectedIndex,
     required this.correctIndex,
     required this.elapsedSeconds,
+    this.question,
   });
 
   bool get isCorrect => selectedIndex == correctIndex;
@@ -244,6 +256,7 @@ class ProgressManager extends ChangeNotifier {
   Map<String, int> topicTotal = {};
   Set<String> seenQuestionIds = {};
   List<ExamHistoryEntry> history = [];
+  List<AnswerRecord> lastMistakes = [];
 
   static const int dailyGoal = 20;
 
@@ -326,8 +339,8 @@ class ProgressManager extends ChangeNotifier {
 
   Future<void> markQuestionsSeen(Iterable<String> ids) async {
     seenQuestionIds.addAll(ids);
-    if (seenQuestionIds.length > 500) {
-      seenQuestionIds = seenQuestionIds.skip(seenQuestionIds.length - 500).toSet();
+    if (seenQuestionIds.length > 600) {
+      seenQuestionIds = seenQuestionIds.skip(seenQuestionIds.length - 600).toSet();
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_kSeenIds, seenQuestionIds.toList());
@@ -344,6 +357,11 @@ class ProgressManager extends ChangeNotifier {
     final elapsed = records.fold<int>(0, (sum, r) => sum + r.elapsedSeconds);
     final earnedXp = correct * 15 + (total > 0 && correct / total >= 0.7 ? 40 : 10);
     final earnedTrophies = isExam ? (correct * 3 + (correct / max(1, total) >= 0.8 ? 25 : 0)) : correct;
+
+    final sessionMistakes = records.where((r) => !r.isCorrect).toList();
+    if (sessionMistakes.isNotEmpty) {
+      lastMistakes = [...sessionMistakes, ...lastMistakes].take(40).toList();
+    }
 
     totalCorrect += correct;
     totalAnswered += total;
@@ -427,6 +445,7 @@ class ProgressManager extends ChangeNotifier {
     topicTotal = {};
     seenQuestionIds = {};
     history = [];
+    lastMistakes = [];
     notifyListeners();
   }
 
