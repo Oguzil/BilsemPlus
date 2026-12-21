@@ -9,6 +9,7 @@ class QuizScreen extends StatefulWidget {
   final ProgressManager progress;
   final int questionCount;
   final String? filterTopicId;
+  final Difficulty? fixedDifficulty;
   final bool isExam;
   final int? examDurationSeconds;
   final bool isDailyGeneral;
@@ -19,6 +20,7 @@ class QuizScreen extends StatefulWidget {
     required this.progress,
     required this.questionCount,
     this.filterTopicId,
+    this.fixedDifficulty,
     this.isExam = false,
     this.examDurationSeconds,
     this.isDailyGeneral = false,
@@ -45,6 +47,7 @@ class _QuizScreenState extends State<QuizScreen> {
     _questions = QuestionBank.generate(
       count: widget.questionCount,
       filterTopicId: widget.filterTopicId,
+      fixedDifficulty: widget.fixedDifficulty,
       excludeIds: widget.progress.seenQuestionIds,
     );
     widget.progress.markQuestionsSeen(_questions.map((q) => q.id));
@@ -95,10 +98,11 @@ class _QuizScreenState extends State<QuizScreen> {
         selectedIndex: optIdx,
         correctIndex: q.correctIndex,
         elapsedSeconds: _qElapsed,
+        question: q,
       ),
     );
 
-    Future.delayed(const Duration(milliseconds: 700), () {
+    Future.delayed(const Duration(milliseconds: 650), () {
       if (!mounted) return;
       if (_index + 1 < _questions.length) {
         setState(() {
@@ -125,6 +129,7 @@ class _QuizScreenState extends State<QuizScreen> {
           selectedIndex: null,
           correctIndex: q.correctIndex,
           elapsedSeconds: 0,
+          question: q,
         ),
       );
     }
@@ -172,11 +177,11 @@ class _QuizScreenState extends State<QuizScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF6D28D9),
         foregroundColor: Colors.white,
-        title: Text('${widget.title} (${_index + 1}/${_questions.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        title: Text('${widget.title} (${_index + 1}/${_questions.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
         actions: [
           if (widget.isExam && widget.examDurationSeconds != null)
             Padding(
-              padding: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.only(right: 12),
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -205,17 +210,50 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
             child: Column(
               children: [
+                if (q.isMemoryQuestion)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            decoration: BoxDecoration(
+                              color: hideOptions ? const Color(0xFFFFEDD5) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '👁 AKLINDA TUT ${hideOptions ? "($_memoryLeft sn)" : ""}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: hideOptions ? const Color(0xFFEA580C) : Colors.grey),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            decoration: BoxDecoration(
+                              color: !hideOptions ? const Color(0xFFEDE9FE) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '❓ SORU',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: !hideOptions ? const Color(0xFF6D28D9) : Colors.grey),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Text(
                   q.prompt,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF3B0764)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF3B0764)),
                 ),
                 const SizedBox(height: 14),
                 QuestionVisualCard(question: q, hideMemoryContent: hideMemoryTop),
-                if (hideOptions) ...[
-                  const SizedBox(height: 10),
-                  Text('Şıklar $_memoryLeft sn sonra açılacak...', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
-                ],
               ],
             ),
           ),
@@ -287,10 +325,10 @@ class ResultSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final correct = records.where((r) => r.isCorrect).length;
+    final wrongCount = records.where((r) => !r.isCorrect).length;
     final total = records.length;
     final pct = total == 0 ? 0 : (correct * 100 ~/ total);
     final stars = pct >= 85 ? 3 : (pct >= 60 ? 2 : 1);
-    final xp = correct * 15 + (pct >= 70 ? 40 : 10);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F3FF),
@@ -313,11 +351,7 @@ class ResultSummaryScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   3,
-                  (i) => Icon(
-                    Icons.star_rounded,
-                    size: 40,
-                    color: i < stars ? const Color(0xFFFACC15) : const Color(0xFFCBD5E1),
-                  ),
+                  (i) => Icon(Icons.star_rounded, size: 40, color: i < stars ? const Color(0xFFFACC15) : const Color(0xFFCBD5E1)),
                 ),
               ),
               const SizedBox(height: 22),
@@ -327,18 +361,6 @@ class ResultSummaryScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(child: _StatBox(title: 'Başarı', value: '%$pct', icon: '📈')),
                 ],
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(18)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Text('Kazanılan XP: +$xp', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
-                    Text('Toplam Kupa: ${progress.trophies}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
-                  ],
-                ),
               ),
               const Spacer(),
               SizedBox(
@@ -352,9 +374,18 @@ class ResultSummaryScreen extends StatelessWidget {
                   ),
                   onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => QuestionAnalysisScreen(title: title, records: records)),
+                    MaterialPageRoute(
+                      builder: (_) => QuestionAnalysisScreen(
+                        title: title,
+                        records: records,
+                        initialOnlyWrong: wrongCount > 0,
+                      ),
+                    ),
                   ),
-                  child: const Text('Cevaplarıma Bak', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  child: Text(
+                    wrongCount > 0 ? 'Yanlışlarımı İncele ($wrongCount Soru)' : 'Tüm Cevaplara Bak',
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -402,92 +433,161 @@ class _StatBox extends StatelessWidget {
   }
 }
 
-class QuestionAnalysisScreen extends StatelessWidget {
+class QuestionAnalysisScreen extends StatefulWidget {
   final String title;
   final List<AnswerRecord> records;
+  final bool initialOnlyWrong;
 
-  const QuestionAnalysisScreen({super.key, required this.title, required this.records});
+  const QuestionAnalysisScreen({
+    super.key,
+    required this.title,
+    required this.records,
+    this.initialOnlyWrong = true,
+  });
+
+  @override
+  State<QuestionAnalysisScreen> createState() => _QuestionAnalysisScreenState();
+}
+
+class _QuestionAnalysisScreenState extends State<QuestionAnalysisScreen> {
+  late bool _onlyWrong;
+
+  @override
+  void initState() {
+    super.initState();
+    _onlyWrong = widget.initialOnlyWrong;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final correct = records.where((r) => r.isCorrect).length;
-    final wrong = records.where((r) => !r.isCorrect && !r.isBlank).length;
-    final blank = records.where((r) => r.isBlank).length;
-    final pct = records.isEmpty ? 0 : (correct * 100 ~/ records.length);
+    final correct = widget.records.where((r) => r.isCorrect).length;
+    final wrong = widget.records.where((r) => !r.isCorrect && !r.isBlank).length;
+    final blank = widget.records.where((r) => r.isBlank).length;
+    final shown = _onlyWrong ? widget.records.where((r) => !r.isCorrect).toList() : widget.records;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F3FF),
       appBar: AppBar(
         backgroundColor: const Color(0xFF6D28D9),
         foregroundColor: Colors.white,
-        title: Text('$title • Sonuç Analizi', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        title: Text('${widget.title} • Değerlendirme', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Text('%$pct', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
-                Text('✅ $correct', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text('❌ $wrong', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text('➖ $blank', style: const TextStyle(fontWeight: FontWeight.w800)),
-              ],
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  label: Center(child: Text('Yanlış & Boş (${wrong + blank})')),
+                  selected: _onlyWrong,
+                  onSelected: (_) => setState(() => _onlyWrong = true),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ChoiceChip(
+                  label: Center(child: Text('Tümü (${widget.records.length}) • ✅$correct')),
+                  selected: !_onlyWrong,
+                  onSelected: (_) => setState(() => _onlyWrong = false),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          ...records.map((r) {
-            final color = r.isCorrect
+          if (shown.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+              child: const Text(
+                'Tebrikler! Hiç yanlışın yok 🎉',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF16A34A)),
+              ),
+            ),
+          ...shown.map((r) {
+            final statusColor = r.isCorrect
                 ? const Color(0xFF16A34A)
                 : (r.isBlank ? const Color(0xFFD97706) : const Color(0xFFDC2626));
             return Container(
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: color.withValues(alpha: 0.45), width: 1.5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: statusColor.withValues(alpha: 0.5), width: 2),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text('Soru ${r.index}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3B0764))),
+                      Text('Soru ${r.index}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF3B0764))),
                       const Spacer(),
                       Text(
                         r.isCorrect ? 'DOĞRU' : (r.isBlank ? 'BOŞ' : 'YANLIŞ'),
-                        style: TextStyle(fontWeight: FontWeight.w900, color: color),
+                        style: TextStyle(fontWeight: FontWeight.w900, color: statusColor),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Cevabın: ${r.selectedLetter}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                      Expanded(child: Text('Doğru: ${r.correctLetter}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                      TextButton(
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          builder: (_) => Padding(
-                            padding: const EdgeInsets.all(20),
+                  const SizedBox(height: 6),
+                  Text(r.prompt, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  if (r.question != null) ...[
+                    const SizedBox(height: 10),
+                    Center(child: QuestionVisualCard(question: r.question!, hideMemoryContent: false)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEE2E2),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                             child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Soru ${r.index} Çözümü', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                                const SizedBox(height: 8),
-                                Text(r.explanation),
+                                Text('Senin Cevabın (${r.selectedLetter})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFB91C1C))),
+                                const SizedBox(height: 6),
+                                r.selectedIndex != null
+                                    ? OptionVisualContent(question: r.question!, index: r.selectedIndex!)
+                                    : const Text('Boş', style: TextStyle(fontWeight: FontWeight.w800)),
                               ],
                             ),
                           ),
                         ),
-                        child: const Text('💡 Çözüm'),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              children: [
+                                Text('Doğru Cevap (${r.correctLetter})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
+                                const SizedBox(height: 6),
+                                OptionVisualContent(question: r.question!, index: r.correctIndex),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F3FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '💡 ${r.explanation}',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF4C1D95)),
+                    ),
                   ),
                 ],
               ),
