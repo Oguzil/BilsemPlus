@@ -1,6 +1,6 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'models.dart';
+import 'visual_painters.dart';
 
 class QuestionVisualCard extends StatelessWidget {
   final BilsemQuestion question;
@@ -44,7 +44,7 @@ class QuestionVisualCard extends StatelessWidget {
           child: SizedBox(
             width: 150,
             height: 150,
-            child: CustomPaint(painter: _RingTowerPainter(rings: rings, topOnly: false)),
+            child: CustomPaint(painter: RingTowerPainter(rings: rings, topOnly: false)),
           ),
         );
       case QuestionKind.topViewCubes:
@@ -63,7 +63,7 @@ class QuestionVisualCard extends StatelessWidget {
             SizedBox(
               width: 190,
               height: 160,
-              child: CustomPaint(painter: _IsoCubeBlockPainter(grid: grid)),
+              child: CustomPaint(painter: IsoCubeBlockPainter(grid: grid)),
             ),
           ],
         );
@@ -97,8 +97,8 @@ class QuestionVisualCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ...boxes.map((n) => _NumberBox(text: '$n', isQuestion: false)),
-            const _NumberBox(text: '?', isQuestion: true),
+            ...boxes.map((n) => NumberBox(text: '$n', isQuestion: false)),
+            const NumberBox(text: '?', isQuestion: true),
           ],
         );
       case QuestionKind.memoryGrid:
@@ -132,7 +132,7 @@ class QuestionVisualCard extends StatelessWidget {
             SizedBox(
               width: 112,
               height: 112,
-              child: CustomPaint(painter: _PaperFoldInstructionPainter(foldDir: foldDir)),
+              child: CustomPaint(painter: PaperFoldInstructionPainter(foldDir: foldDir)),
             ),
             const Icon(Icons.arrow_forward_rounded, color: Color(0xFF7C3AED), size: 24),
             Container(
@@ -162,16 +162,14 @@ class QuestionVisualCard extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4),
                   itemCount: 16,
-                  itemBuilder: (_, i) {
-                    return Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Color(fullBg[i]),
-                        border: Border.all(color: Colors.white, width: 0.6),
-                      ),
-                      child: Icon(Icons.diamond_rounded, color: Color(fullIc[i]), size: 18),
-                    );
-                  },
+                  itemBuilder: (_, i) => Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Color(fullBg[i]),
+                      border: Border.all(color: Colors.white, width: 0.6),
+                    ),
+                    child: Icon(Icons.diamond_rounded, color: Color(fullIc[i]), size: 18),
+                  ),
                 ),
                 Positioned(
                   right: 0,
@@ -197,10 +195,10 @@ class QuestionVisualCard extends StatelessWidget {
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _SingleIsoCube(top: top, left: Color(cycle[0]), right: Color(cycle[1]), askLeft: false),
-            _SingleIsoCube(top: top, left: Color(cycle[1]), right: Color(cycle[2]), askLeft: false),
-            _SingleIsoCube(top: top, left: Color(cycle[2]), right: Color(cycle[3]), askLeft: false),
-            _SingleIsoCube(top: top, left: Colors.white, right: Color(cycle[0]), askLeft: true),
+            SingleIsoCube(top: top, left: Color(cycle[0]), right: Color(cycle[1]), askLeft: false),
+            SingleIsoCube(top: top, left: Color(cycle[1]), right: Color(cycle[2]), askLeft: false),
+            SingleIsoCube(top: top, left: Color(cycle[2]), right: Color(cycle[3]), askLeft: false),
+            SingleIsoCube(top: top, left: Colors.white, right: Color(cycle[0]), askLeft: true),
           ],
         );
       case QuestionKind.cipherMatch:
@@ -271,7 +269,7 @@ class QuestionVisualCard extends StatelessWidget {
                     child: const Text('?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6))),
                   );
                 }
-                return _SubGrid2x2(sub: cells[i], color: color);
+                return SubGrid2x2(sub: cells[i], color: color);
               },
             ),
           ),
@@ -292,10 +290,10 @@ class OptionVisualContent extends StatelessWidget {
     switch (question.kind) {
       case QuestionKind.topViewRings:
         final rings = (p['rings'] as List).cast<int>();
-        return SizedBox(width: 82, height: 82, child: CustomPaint(painter: _RingTowerPainter(rings: rings, topOnly: true)));
+        return SizedBox(width: 82, height: 82, child: CustomPaint(painter: RingTowerPainter(rings: rings, topOnly: true)));
       case QuestionKind.topViewCubes:
         final grid = (p['grid'] as List).cast<int>();
-        return SizedBox(width: 76, height: 76, child: CustomPaint(painter: _CubeGridPainter(grid: grid)));
+        return SizedBox(width: 76, height: 76, child: CustomPaint(painter: CubeGridPainter(grid: grid)));
       case QuestionKind.memoryGrid:
         final active = (p['active'] as List).cast<int>().toSet();
         return SizedBox(
@@ -319,7 +317,7 @@ class OptionVisualContent extends StatelessWidget {
         );
       case QuestionKind.paperFold:
         final holes = (p['holes'] as List).cast<int>();
-        return SizedBox(width: 78, height: 78, child: CustomPaint(painter: _PaperHolesPainter(holes: holes)));
+        return SizedBox(width: 78, height: 78, child: CustomPaint(painter: PaperHolesPainter(holes: holes)));
       case QuestionKind.patternCompletion:
         final cells = (p['cells'] as List).map((e) => (e as List).cast<int>()).toList();
         return SizedBox(
@@ -348,7 +346,7 @@ class OptionVisualContent extends StatelessWidget {
         );
       case QuestionKind.matrix3x3:
         final sub = (p['sub'] as List).cast<int>();
-        return SizedBox(width: 72, height: 72, child: _SubGrid2x2(sub: sub, color: Color(p['color'] as int)));
+        return SizedBox(width: 72, height: 72, child: SubGrid2x2(sub: sub, color: Color(p['color'] as int)));
       case QuestionKind.balanceLines:
       case QuestionKind.numberBoxes:
       case QuestionKind.cipherMatch:
@@ -359,179 +357,3 @@ class OptionVisualContent extends StatelessWidget {
     }
   }
 }
-
-class _SingleIsoCube extends StatelessWidget {
-  final Color top;
-  final Color left;
-  final Color right;
-  final bool askLeft;
-  const _SingleIsoCube({required this.top, required this.left, required this.right, required this.askLeft});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 62,
-      height: 68,
-      child: CustomPaint(painter: _SingleIsoCubePainter(top: top, left: left, right: right, askLeft: askLeft)),
-    );
-  }
-}
-
-class _SingleIsoCubePainter extends CustomPainter {
-  final Color top;
-  final Color left;
-  final Color right;
-  final bool askLeft;
-  _SingleIsoCubePainter({required this.top, required this.left, required this.right, required this.askLeft});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    const dx = 22.0;
-    const dy = 12.0;
-    const h = 24.0;
-    final topP = Path()
-      ..moveTo(cx, cy - dy * 2)
-      ..lineTo(cx + dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx - dx, cy - dy)
-      ..close();
-    final leftP = Path()
-      ..moveTo(cx - dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx, cy + h)
-      ..lineTo(cx - dx, cy - dy + h)
-      ..close();
-    final rightP = Path()
-      ..moveTo(cx + dx, cy - dy)
-      ..lineTo(cx, cy)
-      ..lineTo(cx, cy + h)
-      ..lineTo(cx + dx, cy - dy + h)
-      ..close();
-    canvas.drawPath(topP, Paint()..color = top);
-    canvas.drawPath(leftP, Paint()..color = left);
-    canvas.drawPath(rightP, Paint()..color = right);
-    final stroke = Paint()..color = const Color(0xFF1E1B4B)..style = PaintingStyle.stroke..strokeWidth = 1.5;
-    canvas.drawPath(topP, stroke);
-    canvas.drawPath(leftP, stroke);
-    canvas.drawPath(rightP, stroke);
-
-    if (askLeft) {
-      final tp = TextPainter(
-        text: const TextSpan(text: '?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF4C1D95))),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(cx - dx * 0.62, cy + 1));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
-class _IsoCubeBlockPainter extends CustomPainter {
-  final List<int> grid;
-  _IsoCubeBlockPainter({required this.grid});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final positions = [
-      Offset(size.width * 0.50, size.height * 0.34), // arka-sol
-      Offset(size.width * 0.68, size.height * 0.45), // arka-sağ
-      Offset(size.width * 0.32, size.height * 0.45), // ön-sol
-      Offset(size.width * 0.50, size.height * 0.56), // ön-sağ
-    ];
-    for (int i = 0; i < 4; i++) {
-      final c = grid[i];
-      if (c == 0x00000000) continue;
-      final top = Color(c);
-      final left = Color.lerp(top, Colors.black, 0.22)!;
-      final right = Color.lerp(top, Colors.black, 0.38)!;
-      final p = positions[i];
-      final dx = 28.0, dy = 14.0, h = 28.0;
-      final topPath = Path()
-        ..moveTo(p.dx, p.dy - dy)
-        ..lineTo(p.dx + dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx - dx, p.dy)
-        ..close();
-      final leftPath = Path()
-        ..moveTo(p.dx - dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx, p.dy + dy + h)
-        ..lineTo(p.dx - dx, p.dy + h)
-        ..close();
-      final rightPath = Path()
-        ..moveTo(p.dx + dx, p.dy)
-        ..lineTo(p.dx, p.dy + dy)
-        ..lineTo(p.dx, p.dy + dy + h)
-        ..lineTo(p.dx + dx, p.dy + h)
-        ..close();
-      canvas.drawPath(leftPath, Paint()..color = left);
-      canvas.drawPath(rightPath, Paint()..color = right);
-      canvas.drawPath(topPath, Paint()..color = top);
-      final s = Paint()..color = const Color(0xFF1E1B4B)..style = PaintingStyle.stroke..strokeWidth = 1.4;
-      canvas.drawPath(topPath, s);
-      canvas.drawPath(leftPath, s);
-      canvas.drawPath(rightPath, s);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
-class _NumberBox extends StatelessWidget {
-  final String text;
-  final bool isQuestion;
-  const _NumberBox({required this.text, required this.isQuestion});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 54,
-      height: 54,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: isQuestion ? const Color(0xFF7C3AED) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF7C3AED), width: 2),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: isQuestion ? Colors.white : const Color(0xFF3B0764)),
-      ),
-    );
-  }
-}
-
-class _SubGrid2x2 extends StatelessWidget {
-  final List<int> sub;
-  final Color color;
-  const _SubGrid2x2({required this.sub, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFF7C3AED), width: 1.5),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2),
-        itemCount: 4,
-        itemBuilder: (_, i) => Container(
-          decoration: BoxDecoration(
-            color: sub[i] == 1 ? color : Colors.white,
-            border: Border.all(color: const Color(0xFFDDD6FE), width: 0.6),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingTowerPainter extends CustomPainter {
-  final List<int> ring
