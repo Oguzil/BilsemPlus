@@ -9,15 +9,15 @@ class BilsemGamesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final worlds = [
-      ('Matris Kalesi', 'Matris • 10 seviye', 'matrix_3x3', Icons.castle_rounded, const Color(0xFFDDD6FE)),
-      ('Örüntü Ormanı', 'Örüntü • 10 seviye', 'number_seq', Icons.park_rounded, const Color(0xFFBBF7D0)),
+      ('Matris Kalesi', 'Matris • 10 seviye', 'matrix', Icons.castle_rounded, const Color(0xFFDDD6FE)),
+      ('Gölge Vadisi', 'Gölge • 10 seviye', 'shadow', Icons.contrast_rounded, const Color(0xFFE2E8F0)),
       ('Küp Kasabası', 'Üstten Görünüm • 10 seviye', 'top_view', Icons.view_in_ar_rounded, const Color(0xFFBAE6FD)),
-      ('Küp Sarayı', 'Küp Yüzü • 10 seviye', 'cube_face', Icons.widgets_rounded, const Color(0xFFE9D5FF)),
+      ('Döndürme Sarayı', 'Döndürme & Küp • 10 seviye', 'rotation', Icons.widgets_rounded, const Color(0xFFE9D5FF)),
       ('Kâğıt Adası', 'Kağıt Katlama • 10 seviye', 'paper_fold', Icons.description_rounded, const Color(0xFFFDE68A)),
-      ('Şifre Mağarası', 'Şifre • 10 seviye', 'cipher', Icons.lock_open_rounded, const Color(0xFFE2E8F0)),
+      ('Şifre Mağarası', 'Sayı, Terazi & Şifre • 10 seviye', 'number_cipher', Icons.lock_open_rounded, const Color(0xFFBBF7D0)),
       ('Hafıza Denizi', 'Görsel Hafıza • 10 seviye', 'memory_grid', Icons.water_rounded, const Color(0xFFA5F3FC)),
-      ('Terazi Köyü', 'Denge • 10 seviye', 'balance', Icons.scale_rounded, const Color(0xFFFECDD3)),
-      ('Yapboz Vadisi', 'Desen Tamamlama • 10 seviye', 'pattern_fill', Icons.extension_rounded, const Color(0xFFD9F99D)),
+      ('Şekil Ormanı', 'Kural & Oklar • 10 seviye', 'logic_shapes', Icons.park_rounded, const Color(0xFFFECDD3)),
+      ('Yapboz Tepesi', 'Desen Tamamlama • 10 seviye', 'pattern_fill', Icons.extension_rounded, const Color(0xFFD9F99D)),
     ];
 
     return Scaffold(
