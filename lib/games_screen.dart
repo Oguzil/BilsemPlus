@@ -12,7 +12,7 @@ class BilsemGamesScreen extends StatelessWidget {
       ('Matris Kalesi', 'Matris • 10 seviye', 'matrix_3x3', Icons.castle_rounded, const Color(0xFFDDD6FE)),
       ('Örüntü Ormanı', 'Örüntü • 10 seviye', 'number_seq', Icons.park_rounded, const Color(0xFFBBF7D0)),
       ('Küp Kasabası', 'Üstten Görünüm • 10 seviye', 'top_view', Icons.view_in_ar_rounded, const Color(0xFFBAE6FD)),
-      ('Küp Sarayı', 'Küp Yüzü • 10 seviye', 'cube_face', Icons.deployed_code_rounded, const Color(0xFFE9D5FF)),
+      ('Küp Sarayı', 'Küp Yüzü • 10 seviye', 'cube_face', Icons.widgets_rounded, const Color(0xFFE9D5FF)),
       ('Kâğıt Adası', 'Kağıt Katlama • 10 seviye', 'paper_fold', Icons.description_rounded, const Color(0xFFFDE68A)),
       ('Şifre Mağarası', 'Şifre • 10 seviye', 'cipher', Icons.lock_open_rounded, const Color(0xFFE2E8F0)),
       ('Hafıza Denizi', 'Görsel Hafıza • 10 seviye', 'memory_grid', Icons.water_rounded, const Color(0xFFA5F3FC)),
