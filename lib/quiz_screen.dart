@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'question_bank.dart';
+import 'sound_manager.dart';
 import 'visual_widgets.dart';
 
 class QuizScreen extends StatefulWidget {
@@ -68,7 +69,12 @@ class _QuizScreenState extends State<QuizScreen> {
     if (!mounted) return;
     setState(() {
       _qElapsed++;
-      if (_memoryLeft > 0) _memoryLeft--;
+      if (_memoryLeft > 0) {
+        _memoryLeft--;
+        if (_memoryLeft <= 3 && _memoryLeft > 0) {
+          SoundManager.instance.playTick();
+        }
+      }
       if (widget.isExam && widget.examDurationSeconds != null) {
         if (_examLeft > 0) {
           _examLeft--;
@@ -88,6 +94,12 @@ class _QuizScreenState extends State<QuizScreen> {
       _selected = optIdx;
       _advancing = true;
     });
+
+    if (optIdx == q.correctIndex) {
+      SoundManager.instance.playCorrect();
+    } else {
+      SoundManager.instance.playWrong();
+    }
 
     _records.add(
       AnswerRecord(
@@ -141,6 +153,8 @@ class _QuizScreenState extends State<QuizScreen> {
       isDailyGeneral: widget.isDailyGeneral,
     );
 
+    SoundManager.instance.playWin();
+
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
@@ -179,6 +193,17 @@ class _QuizScreenState extends State<QuizScreen> {
         foregroundColor: Colors.white,
         title: Text('${widget.title} (${_index + 1}/${_questions.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
         actions: [
+          AnimatedBuilder(
+            animation: SoundManager.instance,
+            builder: (_, __) => IconButton(
+              icon: Icon(
+                SoundManager.instance.isMuted
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
+              ),
+              onPressed: () => SoundManager.instance.toggleMute(),
+            ),
+          ),
           if (widget.isExam && widget.examDurationSeconds != null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
